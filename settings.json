@@ -547,7 +547,11 @@
   {
    "date": "2026-12-05",
    "change": "Added a public repo for this guide (github.com/milo-the-machine/dgx-station-gb300-how-we-run-it) linked at the top of this page, in the For AI agents box and in a new Contribute section, so readers can report settings that are wrong on their box, suggest ones we don't run, and send fixes; plus how to reach James. No settings changed."
+  },
+  {
+   "date": "2026-12-05",
+   "change": "The weekly check is now a scheduled job (Mondays): check script, Canonical's CVE tracker, the box's package lists, NVIDIA's Station docs and the forum; every change also updates the repo. No settings changed."
   }
  ],
- "dateModified": "2026-12-05T11:14:32-06:00"
+ "dateModified": "2026-12-05T11:20:25-06:00"
 }
