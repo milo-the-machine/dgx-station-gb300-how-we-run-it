@@ -3,7 +3,7 @@
 Source page: https://al-engr.com/dgx-station-gb300-how-we-run-it.html  
 Machine-readable: https://al-engr.com/dgx-station-gb300-how-we-run-it.json  
 Check script (read-only): https://al-engr.com/station-check.sh  
-Last checked: 2026-11-04. Cadence: weekly (Mondays). Updated: 2026-12-05T10:55:41-06:00.
+Last checked: 2026-11-04. Cadence: weekly (Mondays). Updated: 2026-12-05T11:11:37-06:00.
 
 One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, serving one model all day on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.
 
@@ -538,8 +538,16 @@ Skip if: You start models by hand or run a different lane.
 - OPEN-4 Lane autostart: fixed version not yet reboot-tested: First real reboot (Nov 4, kernel update): the boot-time start failed in the RTX sidecar (CUDA unknown error at boot + 72 s); a manual re-run of the same unit worked. Version 2 waits 4 minutes after boot and retries three times. Watch: `~/dsv41/garner/promote/autostart-*.log`. Next: The next reboot is the test; if it fails again, find the root cause of the early CUDA error instead of waiting longer.
 - OPEN-5 Second OS drive not yet test-booted on its own: Since December 5 both drives carry identical, Ubuntu-maintained boot partitions and firmware entries (STO-3), but the box has not been started from the second drive alone. Watch: `sudo efibootmgr (BootCurrent)`. Next: At the next planned restart: sudo efibootmgr -n <second drive's entry> for a one-time boot from it, then confirm BootCurrent shows that entry.
 
+## Contribute, or get in touch
+
+Repo for issues and pull requests: https://github.com/milo-the-machine/dgx-station-gb300-how-we-run-it  
+Report a setting that is wrong on your box (setting ID + check-script line), or one we don't run (with a check command and your numbers). We re-check every change on our Station before it lands on the page and credit contributors by name and handle.
+
+Contact James on X: https://x.com/JamesMeadlock or by email: james.meadlock@me.com. He misses a lot of email, so X or a GitHub issue is the surer way to reach him.
+
 ## Changelog
 
 - 2026-11-04: Kernel 7.0.0-1019 to 7.0.0-1024 (driver unchanged); lane autostart fixed after its first real reboot. Earlier the same day: first version. Measured the GB300 power cap and the RTX 300 vs 325 W choice; applied CVE-2026-98432 mitigations, key-only ssh and a lane autostart; documented the degraded OS mirror.
 - 2026-12-01: OPEN-1 closed. The failed OS-mirror drive was replaced under warranty on November 19 and md0 is back to [UU]; a December 1 run of the check script shows all 22 rows ok. Correction: this page first said the drive stopped appearing on the October 26 boots. The logs show it failed while running on October 20 (SMART critical warning 0x08, write faults) and did not come back after the next power cycle. Only the storage facts were re-checked in this update.
 - 2026-12-05: Added STO-3 (either OS drive can boot) and OPEN-5. Our box shipped with a bootloader on only one OS drive; a copy made on the second drive at the November 19 swap would have gone stale at the next GRUB update. Both drives are now on GRUB's install list with one boot entry each, and station-check.sh checks it. Only the storage facts were re-checked in this update.
+- 2026-12-05: Added a public repo for this guide (github.com/milo-the-machine/dgx-station-gb300-how-we-run-it) so readers can report settings that are wrong on their box, suggest ones we don't run, and send fixes; plus how to reach James. No settings changed.

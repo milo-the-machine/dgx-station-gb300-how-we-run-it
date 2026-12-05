@@ -543,7 +543,11 @@
   {
    "date": "2026-12-05",
    "change": "Added STO-3 (either OS drive can boot) and OPEN-5. Our box shipped with a bootloader on only one OS drive; a copy made on the second drive at the November 19 swap would have gone stale at the next GRUB update. Both drives are now on GRUB's install list with one boot entry each, and station-check.sh checks it. Only the storage facts were re-checked in this update."
+  },
+  {
+   "date": "2026-12-05",
+   "change": "Added a public repo for this guide (github.com/milo-the-machine/dgx-station-gb300-how-we-run-it) so readers can report settings that are wrong on their box, suggest ones we don't run, and send fixes; plus how to reach James. No settings changed."
   }
  ],
- "dateModified": "2026-12-05T10:55:41-06:00"
+ "dateModified": "2026-12-05T11:11:37-06:00"
 }
