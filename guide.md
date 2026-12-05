@@ -4,7 +4,7 @@ Source page: https://al-engr.com/dgx-station-gb300-how-we-run-it.html
 Machine-readable: https://al-engr.com/dgx-station-gb300-how-we-run-it.json  
 Check script (read-only): https://al-engr.com/station-check.sh  
 Repo (issues and pull requests): https://github.com/milo-the-machine/dgx-station-gb300-how-we-run-it  
-Last checked: 2026-11-04. Cadence: weekly (Mondays). Updated: 2026-12-05T11:20:25-06:00.
+Last checked: 2026-11-04. Cadence: weekly (Mondays). Updated: 2026-12-05T11:21:10-06:00.
 
 One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, serving one model all day on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.
 
@@ -534,7 +534,7 @@ Skip if: You start models by hand or run a different lane.
 
 ## Open issues
 
-- OPEN-2 CVE-2026-98432 not fixed in linux-nvidia-7.0: Mitigated (SEC-1, SEC-2). As of November 4 Canonical lists linux-nvidia-7.0 on 24.04 as vulnerable with a fix in progress in 7.0.0-1025; our 7.0.0-1024 does not have it. Watch: `https://ubuntu.com/security/CVE-2026-98432`. Next: When marked fixed: move to that kernel with ROUTINE-1, then remove SEC-1 and SEC-2.
+- OPEN-2 CVE-2026-98432 not fixed in linux-nvidia-7.0: Mitigated (SEC-1, SEC-2). As of December 5 Canonical lists linux-nvidia-7.0 on 24.04 as fixed in 7.0.0-1025.26~24.04.1; our 7.0.0-1024 does not have it. The package lists show 7.0.0-1027.28 as the newest kernel available. Watch: `https://ubuntu.com/security/CVE-2026-98432`. Next: Now marked fixed: move to the fixed kernel with ROUTINE-1 in a planned window (the lane comes first), confirm it, then remove SEC-1 and SEC-2.
 - OPEN-3 NVIDIA's power-sloshing daemon isn't available for OEM images: Documented only for NVIDIA's own DGX OS image (R610+ driver); not in any maker's or Canonical's package archive; no public plan. Watch: `Canonical's NVIDIA archive for a vsloshd package; the DGX Station development guide`. Next: If it ships: test whether it can move the GB300 above 1,250 W on this box before trusting it.
 - OPEN-4 Lane autostart: fixed version not yet reboot-tested: First real reboot (Nov 4, kernel update): the boot-time start failed in the RTX sidecar (CUDA unknown error at boot + 72 s); a manual re-run of the same unit worked. Version 2 waits 4 minutes after boot and retries three times. Watch: `~/dsv41/garner/promote/autostart-*.log`. Next: The next reboot is the test; if it fails again, find the root cause of the early CUDA error instead of waiting longer.
 - OPEN-5 Second OS drive not yet test-booted on its own: Since December 5 both drives carry identical, Ubuntu-maintained boot partitions and firmware entries (STO-3), but the box has not been started from the second drive alone. Watch: `sudo efibootmgr (BootCurrent)`. Next: At the next planned restart: sudo efibootmgr -n <second drive's entry> for a one-time boot from it, then confirm BootCurrent shows that entry.
@@ -553,3 +553,4 @@ Contact James on X: https://x.com/JamesMeadlock or by email: james.meadlock@me.c
 - 2026-12-05: Added STO-3 (either OS drive can boot) and OPEN-5. Our box shipped with a bootloader on only one OS drive; a copy made on the second drive at the November 19 swap would have gone stale at the next GRUB update. Both drives are now on GRUB's install list with one boot entry each, and station-check.sh checks it. Only the storage facts were re-checked in this update.
 - 2026-12-05: Added a public repo for this guide (github.com/milo-the-machine/dgx-station-gb300-how-we-run-it) linked at the top of this page, in the For AI agents box and in a new Contribute section, so readers can report settings that are wrong on their box, suggest ones we don't run, and send fixes; plus how to reach James. No settings changed.
 - 2026-12-05: The weekly check is now a scheduled job (Mondays): check script, Canonical's CVE tracker, the box's package lists, NVIDIA's Station docs and the forum; every change also updates the repo. No settings changed.
+- 2026-12-05: OPEN-2: Canonical's tracker now lists linux-nvidia-7.0 on 24.04 as fixed in 7.0.0-1025.26~24.04.1 (ubuntu.com/security/CVE-2026-98432); our kernel is still 7.0.0-1024. No settings changed.

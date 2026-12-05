@@ -505,9 +505,9 @@
   {
    "id": "OPEN-2",
    "title": "CVE-2026-98432 not fixed in linux-nvidia-7.0",
-   "status": "Mitigated (SEC-1, SEC-2). As of November 4 Canonical lists linux-nvidia-7.0 on 24.04 as vulnerable with a fix in progress in 7.0.0-1025; our 7.0.0-1024 does not have it.",
+   "status": "Mitigated (SEC-1, SEC-2). As of December 5 Canonical lists linux-nvidia-7.0 on 24.04 as fixed in 7.0.0-1025.26~24.04.1; our 7.0.0-1024 does not have it. The package lists show 7.0.0-1027.28 as the newest kernel available.",
    "watch": "https://ubuntu.com/security/CVE-2026-98432",
-   "next": "When marked fixed: move to that kernel with ROUTINE-1, then remove SEC-1 and SEC-2."
+   "next": "Now marked fixed: move to the fixed kernel with ROUTINE-1 in a planned window (the lane comes first), confirm it, then remove SEC-1 and SEC-2."
   },
   {
    "id": "OPEN-3",
@@ -551,7 +551,11 @@
   {
    "date": "2026-12-05",
    "change": "The weekly check is now a scheduled job (Mondays): check script, Canonical's CVE tracker, the box's package lists, NVIDIA's Station docs and the forum; every change also updates the repo. No settings changed."
+  },
+  {
+   "date": "2026-12-05",
+   "change": "OPEN-2: Canonical's tracker now lists linux-nvidia-7.0 on 24.04 as fixed in 7.0.0-1025.26~24.04.1 (ubuntu.com/security/CVE-2026-98432); our kernel is still 7.0.0-1024. No settings changed."
   }
  ],
- "dateModified": "2026-12-05T11:20:25-06:00"
+ "dateModified": "2026-12-05T11:21:10-06:00"
 }
