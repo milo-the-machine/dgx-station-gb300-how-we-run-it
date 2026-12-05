@@ -1,0 +1,545 @@
+# DGX Station GB300: How We Run It
+
+Source page: https://al-engr.com/dgx-station-gb300-how-we-run-it.html  
+Machine-readable: https://al-engr.com/dgx-station-gb300-how-we-run-it.json  
+Check script (read-only): https://al-engr.com/station-check.sh  
+Last checked: 2026-11-04. Cadence: weekly (Mondays). Updated: 2026-12-05T10:55:41-06:00.
+
+One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, serving one model all day on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.
+
+## Rules for agents
+
+1. This baseline describes one Station used as a headless-in-practice inference server. Read applies_to and skip_if before suggesting a setting.
+2. Never execute apply_for_humans commands on a user's machine without their explicit go; they are for a person to read.
+3. station-check.sh is read-only. A 'differs' row is information, not an instruction to fix.
+4. Power: do not suggest raising the GB300 module limit or the add-in card limit; see PWR-1 and PWR-2 for what we measured.
+5. Kernel and driver moves are a planned window (ROUTINE-1), never an unattended change.
+6. Numbers on the page are from one box on the dates given; re-measure on yours before relying on them.
+7. If this page contradicts NVIDIA's or your maker's current documentation, theirs wins; tell the user.
+
+## Settings
+
+| ID | Setting | What we use | Reboot |
+|---|---|---|---|
+| SW-1 | Keep the maker's factory Ubuntu image (not DGX OS) | Ubuntu OEM 24.04 arm64+nvidia-64k as shipped by MSI (now 24.04.5); no /etc/dgx-release | no |
+| SW-2 | Kernel 7.0.0-1024-nvidia-64k (stock HWE meta, nothing held) | 7.0.0-1024-nvidia-64k via linux-nvidia-64k-hwe-24.04 (installed November 4, 2026; 7.0.0-1019 kept installed as the fallback) | yes |
+| SW-3 | GPU driver 595.99.02 (open), from Canonical's NVIDIA archive | nvidia-driver-595-open 595.99.02; the module for the running kernel matches | yes |
+| SW-4 | Stock NVIDIA tuning packages, no holds | hwe-dgx-gb300ws-meta 1.0ubuntu~24.04.20 with 18 dgx-desktop-* packages; apt-mark showhold empty | no |
+| SW-5 | Security updates automatic; kernel and driver by hand | unattended-upgrades on; dgx-desktop-unattended-upgrades-blacklist keeps linux-image/modules/headers and nvidia-driver/kernel-common out of it | no |
+| SW-6 | Containers reach the second GPU through CDI | nvidia-container-toolkit 1.19.0; containers name GPUs as --device nvidia.com/gpu=<UUID> | no |
+| MEM-1 | Coherent memory in driver mode (CDMM): 494.5 GiB for the host | NVreg_CoherentGPUMemoryMode=driver; MemTotal 518,524,480 kB (494.5 GiB); GB300 HBM 256,703 MiB (250.7 GiB) visible | no |
+| MEM-2 | No swap; NUMA balancing off | SwapTotal 0; kernel.numa_balancing 0 (stock command line) | no |
+| PWR-1 | Leave the GB300 module limit alone (1,250 W with a 300 W card) | Module current 1,250 W, requested 1,600 W; set by firmware from the add-in card's class | no |
+| PWR-2 | Add-in card at its stock 300 W | RTX PRO 6000 Blackwell Max-Q at 300 W (range 250–325 W) | no |
+| PWR-3 | Its own 20 A circuit at 120 V | Dedicated 20 A branch circuit, nothing else on it, no power strip | no |
+| STO-1 | OS on the factory RAID1 | md0 = RAID1 of two Micron 4600 2 TB, ext4 | no |
+| STO-2 | Model weights on local NVMe, never served from the NAS | /models = md1 RAID0 of two WD_BLACK SN850X 8 TB in the empty CX8 M.2 slots, XFS, nofail,noatime | no |
+| STO-3 | Either OS drive can boot the box | An EFI boot partition on both OS-mirror drives, both on GRUB's install list (grub-efi/install_devices), one firmware boot entry per drive | no |
+| NET-1 | Two 200G ports, two subnets, MTU 9000 | ConnectX-8 enP1p3s0f0np0 10.0.0.9/24 and enP1p3s0f1np1 10.0.1.9/24, MTU 9000; ARP 1/2/2 from NVIDIA's package | no |
+| SEC-1 | CVE-2026-98432: MPTCP off, request migration off | net.mptcp.enabled = 0, net.ipv4.tcp_migrate_req = 0 in /etc/sysctl.d/99-cve-2026-98432.conf | no |
+| SEC-2 | CVE-2026-98432: drop IPv4 TCP packets carrying IP options | Own nft table cve_2026_98432, loaded by cve-2026-98432-nft.service; stock nftables.service masked | no |
+| SEC-3 | ssh by key only | /etc/ssh/sshd_config.d/00-key-only.conf: PasswordAuthentication no, KbdInteractiveAuthentication no, PermitRootLogin prohibit-password | no |
+| SRV-1 | Our model lane comes back by itself after a power cut | pg61-autostart.service: waits for Docker, both GPUs and /models, then starts the lane; skips if anything is already running or a NO-AUTOSTART / MAINTENANCE flag file exists | no |
+
+### SW-1 Keep the maker's factory Ubuntu image (not DGX OS)
+
+- What we use: Ubuntu OEM 24.04 arm64+nvidia-64k as shipped by MSI (now 24.04.5); no /etc/dgx-release
+- Why: Every Station maker ships the same Canonical OEM base: NVIDIA's kernel and driver from Canonical's NVIDIA archive, the GB300 workstation meta package and NVIDIA's dgx-desktop tuning packages; the maker layer is EULAs, a logo and sometimes a wallpaper. DGX OS 7 doesn't list the Station as a supported system, its 7.6.0 release ships an older driver (580.178.04) and kernel (7.0.0-1018) than this image, and NVIDIA's Station guide names the maker's repositories as the image source for a reinstall.
+- Applies to: all
+- Reboot: no · downtime: none
+- Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#which
+- station-check.sh rows: SW-1
+
+Check (expect: Ubuntu OEM 24.04.x … arm64+nvidia-64k; /etc/dgx-release: No such file):
+
+```bash
+cat /var/log/installer/media-info; ls /etc/dgx-release
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+# nothing to do: this is how it ships
+# to reinstall, use your maker's recovery image (USB or BMC virtual media)
+```
+
+Undo: n/a
+
+### SW-2 Kernel 7.0.0-1024-nvidia-64k (stock HWE meta, nothing held)
+
+- What we use: 7.0.0-1024-nvidia-64k via linux-nvidia-64k-hwe-24.04 (installed November 4, 2026; 7.0.0-1019 kept installed as the fallback)
+- Why: Stock kernel from Canonical, moved by hand in a planned window because unattended-upgrades is told not to touch it (SW-5). We keep no apt holds so the box stays on the same track as everyone else's.
+- Applies to: all
+- Reboot: yes · downtime: one reboot (~5 min to ssh)
+- Source: https://al-engr.com/gb300-station-config.html
+- station-check.sh rows: SW-2, SW-4
+
+Check (expect: 7.0.0-1024-nvidia-64k; (empty)):
+
+```bash
+uname -r; apt-mark showhold
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+sudo apt-get update
+sudo apt-get install linux-nvidia-64k-hwe-24.04
+dpkg -l 'linux-modules-nvidia-595-open-*' | grep ^ii   # the NEW kernel version must be listed before you reboot
+sudo reboot
+```
+
+Undo: Pick the previous kernel in GRUB; keep it installed until the new one has run a week.
+
+### SW-3 GPU driver 595.99.02 (open), from Canonical's NVIDIA archive
+
+- What we use: nvidia-driver-595-open 595.99.02; the module for the running kernel matches
+- Why: The stock driver track for this image. A driver whose kernel module is missing for the running kernel is the classic first-boot failure on this box.
+- Applies to: all
+- Reboot: yes · downtime: one reboot
+- Source: https://al-engr.com/gb300-station-config.html
+- station-check.sh rows: SW-3, SW-3b
+
+Check (expect: 595.99.02 for each GPU, and 595.99.02 from modinfo):
+
+```bash
+nvidia-smi --query-gpu=driver_version --format=csv,noheader; modinfo -F version nvidia
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+sudo apt-get update
+sudo apt-get install nvidia-driver-595-open
+sudo reboot
+```
+
+Undo: Keep the previous driver's .deb files before upgrading (we repack them with dpkg-repack) and dpkg -i them to roll back.
+
+### SW-4 Stock NVIDIA tuning packages, no holds
+
+- What we use: hwe-dgx-gb300ws-meta 1.0ubuntu~24.04.20 with 18 dgx-desktop-* packages; apt-mark showhold empty
+- Why: These set the kernel command line (NUMA balancing off, init_on_alloc=0, the power-meter cap, PCI ACS overrides), ARP settings for two ports on two subnets, persistence mode, Docker GPU options and more. We change none of them.
+- Applies to: all
+- Reboot: no · downtime: none
+- Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#software
+- station-check.sh rows: SW-4, SW-4b
+
+Check (expect: install ok installed; numa_balancing=disable init_on_alloc=0 acpi_power_meter.force_cap_on=y on the command line):
+
+```bash
+dpkg-query -W -f='${Status}\n' hwe-dgx-gb300ws-meta; cat /proc/cmdline
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+sudo apt-get install hwe-dgx-gb300ws-meta
+```
+
+Undo: n/a (stock)
+
+### SW-5 Security updates automatic; kernel and driver by hand
+
+- What we use: unattended-upgrades on; dgx-desktop-unattended-upgrades-blacklist keeps linux-image/modules/headers and nvidia-driver/kernel-common out of it
+- Why: Stock behaviour, and we like it: security fixes land on their own, and the two packages that can stop the GPU from coming up after a reboot only move in a window we plan (ROUTINE-1).
+- Applies to: all
+- Reboot: no · downtime: none
+- Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#updates
+- station-check.sh rows: SW-5
+
+Check (expect: APT::Periodic::Unattended-Upgrade "1"; and the nvidia-driver- blacklist line):
+
+```bash
+apt-config dump | grep -E 'Periodic::Unattended-Upgrade|Package-Blacklist:: "nvidia-driver-"'
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+# stock; nothing to do
+```
+
+Undo: n/a
+
+### SW-6 Containers reach the second GPU through CDI
+
+- What we use: nvidia-container-toolkit 1.19.0; containers name GPUs as --device nvidia.com/gpu=<UUID>
+- Why: With two GPUs of different kinds, naming each by UUID is unambiguous. Regenerate the CDI spec after every driver change or a container that names a driver library file will refuse to start.
+- Applies to: boxes with an add-in GPU used by containers
+- Reboot: no · downtime: none
+- Source: https://al-engr.com/gb300-dsv41-rtx6000-sidecar.html
+- station-check.sh rows: SW-6
+
+Check (expect: 2):
+
+```bash
+nvidia-ctk cdi list | grep -c '^nvidia.com/gpu=GPU-'
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml
+```
+
+Undo: sudo rm /etc/cdi/nvidia.yaml
+
+### MEM-1 Coherent memory in driver mode (CDMM): 494.5 GiB for the host
+
+- What we use: NVreg_CoherentGPUMemoryMode=driver; MemTotal 518,524,480 kB (494.5 GiB); GB300 HBM 256,703 MiB (250.7 GiB) visible
+- Why: This is the stock setting on this image. With it, Linux sees Grace memory only, and the GPU's HBM is managed by the driver. Plan models against 250.7 GiB of HBM, not the 288 GB on the spec sheet.
+- Applies to: all
+- Reboot: no · downtime: none
+- Source: https://al-engr.com/gb300-station-config.html
+- station-check.sh rows: MEM-1, MEM-1b
+
+Check (expect: "driver"; about 518,5xx,xxx kB):
+
+```bash
+grep CoherentGPUMemoryMode /proc/driver/nvidia/params; grep MemTotal /proc/meminfo
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+# stock; nothing to do
+```
+
+Undo: n/a
+
+### MEM-2 No swap; NUMA balancing off
+
+- What we use: SwapTotal 0; kernel.numa_balancing 0 (stock command line)
+- Why: Model servers pin large host buffers; swapping them would be a stall, not a slowdown. NUMA balancing off is NVIDIA's setting for this box.
+- Applies to: all
+- Reboot: no · downtime: none
+- Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#memory
+- station-check.sh rows: MEM-2
+
+Check (expect: SwapTotal: 0 kB; 0):
+
+```bash
+grep SwapTotal /proc/meminfo; sysctl -n kernel.numa_balancing
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+# stock; nothing to do
+```
+
+Undo: n/a
+
+### PWR-1 Leave the GB300 module limit alone (1,250 W with a 300 W card)
+
+- What we use: Module current 1,250 W, requested 1,600 W; set by firmware from the add-in card's class
+- Why: NVIDIA's rule: 1,600 W total, and the GB300's share depends on the card in the slot (≤ 75 W or none: 1,600 W; 76–300 W: 1,250 W; > 300 W: 950 W). nvidia-smi can lower the module limit but not raise it above 1,250 W here. We measured the cost on our lane: nothing on decode and well under 1% on prefill.
+- Applies to: boxes with a 76–300 W add-in card
+- Reboot: no · downtime: none
+- Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#power
+- station-check.sh rows: PWR-1
+
+Check (expect: Current Power Limit 1250.00 W, Requested Power Limit 1600.00 W):
+
+```bash
+nvidia-smi -q -d POWER | sed -n '/Module Power Readings/,/^$/p'
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+# nothing to do
+```
+
+Undo: n/a
+
+### PWR-2 Add-in card at its stock 300 W
+
+- What we use: RTX PRO 6000 Blackwell Max-Q at 300 W (range 250–325 W)
+- Why: At 325 W our lane got about 1% faster on mixed and prefill traffic. We kept 300 W: a small gain for running the card above its rated class.
+- Applies to: boxes with the RTX PRO 6000 Max-Q
+- Reboot: no · downtime: none
+- Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#power
+- station-check.sh rows: PWR-2
+
+Check (expect: RTX PRO 6000 … 300.00 W, 300.00 W):
+
+```bash
+nvidia-smi --query-gpu=name,power.limit,power.default_limit --format=csv
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+# stock; nothing to do
+```
+
+Undo: n/a
+
+### PWR-3 Its own 20 A circuit at 120 V
+
+- What we use: Dedicated 20 A branch circuit, nothing else on it, no power strip
+- Why: The makers we checked rate the supply at its full 1,600 W from 115 V, so a healthy 120 V outlet loses no power budget. The current is the constraint: our measured peak works out to about 15.0–15.6 A against a 20 A circuit's 16 A continuous limit. HP is different: it requires a 200–240 V circuit.
+- Applies to: all except HP ZGX Fury (200–240 V required)
+- Reboot: no · downtime: none
+- Source: https://al-engr.com/gb300-rtx6000-120v-power.html
+- station-check.sh rows: not checkable from software
+
+Check (expect: dedicated 20 A breaker):
+
+```bash
+# physical: read the breaker panel; optionally a plug-in meter during a long prefill (keep it above 115 V)
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+# electrician
+```
+
+Undo: n/a
+
+### STO-1 OS on the factory RAID1
+
+- What we use: md0 = RAID1 of two Micron 4600 2 TB, ext4
+- Why: Factory layout. One of the two drives failed in October 2026; the box ran on the other until the replacement went in.
+- Applies to: all
+- Reboot: no · downtime: none (rebuild runs live)
+- Source: https://al-engr.com/gb300-exxact-m2-upgrade.html
+- station-check.sh rows: STO-1
+
+Check (expect: md0 : active raid1 … [2/2] [UU]):
+
+```bash
+cat /proc/mdstat
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+# after replacing a member (identify drives by serial, not nvme number):
+sudo mdadm --manage /dev/md0 --add /dev/disk/by-id/<new-drive>-part2
+```
+
+Undo: n/a
+
+### STO-2 Model weights on local NVMe, never served from the NAS
+
+- What we use: /models = md1 RAID0 of two WD_BLACK SN850X 8 TB in the empty CX8 M.2 slots, XFS, nofail,noatime
+- Why: Loading or pinning weights over CIFS faults them in a little at a time and can take hours. RAID0 is fine because it is a cache: the weights also live on the NAS.
+- Applies to: boxes with the extra drives
+- Reboot: no · downtime: none
+- Source: https://al-engr.com/gb300-exxact-m2-upgrade.html
+- station-check.sh rows: STO-2
+
+Check (expect: /dev/md1 xfs):
+
+```bash
+findmnt -no SOURCE,FSTYPE /models
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+# see the M.2 post for the full build; identify drives by serial, never by nvme number
+```
+
+Undo: n/a
+
+### STO-3 Either OS drive can boot the box
+
+- What we use: An EFI boot partition on both OS-mirror drives, both on GRUB's install list (grub-efi/install_devices), one firmware boot entry per drive
+- Why: The RAID1 mirrors the operating system, but the small EFI boot partition sits outside the mirror, one per drive. When we bought our Station only one of the two drives had a bootloader, so losing that drive would have stopped the box from starting even with a good copy of the OS on the other. Out of the box Ubuntu also updates only the boot partition it has mounted, so a hand-made copy on the second drive goes stale at the next GRUB or shim update. We don't know how many units or which makers ship this way, or whether it has since been fixed at the factory; the check takes a second.
+- Applies to: all with the two-drive OS mirror
+- Reboot: no · downtime: none
+- Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#storage
+- station-check.sh rows: STO-3
+
+Check (expect: an EFI System partition on each md0 drive; both listed in install_devices; one Ubuntu boot entry per partition):
+
+```bash
+lsblk -o NAME,PARTTYPENAME,PARTUUID; sudo debconf-show grub-efi-arm64 | grep install_devices:; sudo efibootmgr
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+# if the second drive has no EFI partition yet, clone the partition table first (see STO-1) and: sudo mkfs.vfat -F 32 /dev/disk/by-id/<second-drive>-part1
+sudo dpkg-reconfigure grub-efi-arm64   # tick the EFI partition on BOTH OS drives; it installs GRUB and shim to each and adds the firmware entry
+sudo efibootmgr                        # expect one Ubuntu entry per drive
+```
+
+Undo: sudo dpkg-reconfigure grub-efi-arm64 and untick the second drive; remove its entry with sudo efibootmgr -b <n> -B.
+
+### NET-1 Two 200G ports, two subnets, MTU 9000
+
+- What we use: ConnectX-8 enP1p3s0f0np0 10.0.0.9/24 and enP1p3s0f1np1 10.0.1.9/24, MTU 9000; ARP 1/2/2 from NVIDIA's package
+- Why: Same fabric rules as our Sparks so the Station can join them over RoCE. The switch side (ECN, RDMA queue, no PFC) is in the networking post.
+- Applies to: boxes on a RoCE fabric
+- Reboot: no · downtime: seconds (netplan apply)
+- Source: https://al-engr.com/networking-dgx-station-sparks-mikrotik-crs804.html
+- station-check.sh rows: NET-1, NET-2
+
+Check (expect: 9000 9000; 1 2 2):
+
+```bash
+cat /sys/class/net/enP1p3s0f*np*/mtu; sysctl -n net.ipv4.conf.all.arp_ignore net.ipv4.conf.all.arp_announce net.ipv4.conf.all.rp_filter
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+# netplan: set mtu: 9000 on both ConnectX-8 interfaces; full file in the networking post
+```
+
+Undo: Set mtu back to 1500 in netplan and netplan apply.
+
+### SEC-1 CVE-2026-98432: MPTCP off, request migration off
+
+- What we use: net.mptcp.enabled = 0, net.ipv4.tcp_migrate_req = 0 in /etc/sysctl.d/99-cve-2026-98432.conf
+- Why: Remote use-after-free in the kernel's IPv4 TCP handshake, no login needed. Canonical lists linux-nvidia-7.0 (the Station's kernel family) as vulnerable. Same mitigation as our Sparks.
+- Applies to: all, until a fixed kernel ships
+- Reboot: no · downtime: none
+- Source: https://ubuntu.com/security/CVE-2026-98432
+- station-check.sh rows: SEC-1
+
+Check (expect: 0 and 0):
+
+```bash
+sysctl -n net.mptcp.enabled net.ipv4.tcp_migrate_req
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+printf 'net.mptcp.enabled = 0\nnet.ipv4.tcp_migrate_req = 0\n' | sudo tee /etc/sysctl.d/99-cve-2026-98432.conf
+sudo sysctl -p /etc/sysctl.d/99-cve-2026-98432.conf
+sudo systemctl restart tailscaled   # and any other Go service
+```
+
+Undo: Remove the file once Canonical marks linux-nvidia-7.0 fixed and you run that kernel.
+
+### SEC-2 CVE-2026-98432: drop IPv4 TCP packets carrying IP options
+
+- What we use: Own nft table cve_2026_98432, loaded by cve-2026-98432-nft.service; stock nftables.service masked
+- Why: Blocks the packet that triggers the bug. Normal traffic never carries IP options, and RoCE is UDP, so nothing we use is affected. Loaded by its own unit because the stock nftables.service flushes every table on start, including Docker's.
+- Applies to: all, until a fixed kernel ships
+- Reboot: no · downtime: none
+- Source: https://al-engr.com/dgx-spark-how-we-run-them.html#SEC-4
+- station-check.sh rows: SEC-2
+
+Check (expect: ip protocol tcp ip hdrlength != 5 counter … drop):
+
+```bash
+sudo nft list table ip cve_2026_98432
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+# exact files: see the Spark guide's SEC-4 card (identical on the Station)
+sudo systemctl daemon-reload && sudo systemctl enable --now cve-2026-98432-nft.service
+sudo systemctl mask nftables.service
+```
+
+Undo: sudo systemctl disable --now cve-2026-98432-nft.service
+
+### SEC-3 ssh by key only
+
+- What we use: /etc/ssh/sshd_config.d/00-key-only.conf: PasswordAuthentication no, KbdInteractiveAuthentication no, PermitRootLogin prohibit-password
+- Why: The factory image allows password logins. The file sorts first so it wins over anything later in sshd_config.d.
+- Applies to: all
+- Reboot: no · downtime: none
+- Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#security
+- station-check.sh rows: SEC-3
+
+Check (expect: passwordauthentication no; permitrootlogin without-password):
+
+```bash
+sudo sshd -T | grep -E '^(passwordauthentication|permitrootlogin) '
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+# make sure your key works first
+printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' | sudo tee /etc/ssh/sshd_config.d/00-key-only.conf
+sudo sshd -t && sudo systemctl reload ssh
+```
+
+Undo: sudo rm /etc/ssh/sshd_config.d/00-key-only.conf && sudo systemctl reload ssh
+
+### SRV-1 Our model lane comes back by itself after a power cut
+
+- What we use: pg61-autostart.service: waits for Docker, both GPUs and /models, then starts the lane; skips if anything is already running or a NO-AUTOSTART / MAINTENANCE flag file exists
+- Why: Our lane's containers use Docker restart policy 'no', so before this nothing came back after a power cut. The unit adds one careful start at boot. Installed November 4. Its first real reboot (the kernel update) found a boot-time race: started 72 s after boot, the RTX sidecar failed with "CUDA unknown error"; the same unit run by hand nine minutes later came up. Version 2 waits until the box has been up 4 minutes and retries up to three times; it has not been through a reboot yet.
+- Applies to: our box (pattern only for others)
+- Reboot: no · downtime: none
+- Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#routines
+- station-check.sh rows: SRV-1
+
+Check (expect: enabled):
+
+```bash
+systemctl is-enabled pg61-autostart.service
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+# specific to our lane; the pattern: a oneshot unit (After=docker.service, User=<you>) that runs your start script once
+```
+
+Undo: sudo systemctl disable pg61-autostart.service
+Skip if: You start models by hand or run a different lane.
+
+## Routines
+
+### ROUTINE-1 Kernel and driver updates (a planned window)
+
+1. Dry run: sudo apt-get -s dist-upgrade | grep -E '^(Inst|Remv)'. Read every linux-image, linux-modules and nvidia line.
+2. Keep the current driver packages for rollback (dpkg-repack them), and check free space on /.
+3. Stop the model. Install. Before rebooting, confirm the NVIDIA kernel-modules package for the NEW kernel is installed (linux-modules-nvidia-595-open-<new kernel>). Day one booted a kernel without it.
+4. Reboot. Allow ~5 minutes for ssh. Check: both GPUs in nvidia-smi, driver string, CDMM still driver, MemTotal, md0, regenerate the CDI spec (SW-6).
+5. Start the model, check it answers, run station-check.sh.
+
+### ROUTINE-2 After a power cut or reboot
+
+1. If the front button does nothing, the BMC is still booting. Wait; don't hold the button.
+2. The lane starts itself (SRV-1). Allow about 15 minutes from power-on: about 2 for the box to answer ssh after a reboot (longer after a power cut), 4 more while the autostart waits for the GPUs to settle, ~6 for the lane to load. If it is still dark after 30 minutes, read the newest autostart-*.log.
+3. Run station-check.sh. Look at STO-1 (both OS disks) and the security rows.
+4. A power cut is an unclean shutdown: check dmesg for filesystem recovery on / and /models.
+
+### ROUTINE-3 Before running a different model
+
+1. Write a MAINTENANCE flag (or NO-AUTOSTART) so a reboot doesn't bring the old lane back on top of you.
+2. Stop the lane with its own down command, so its watchdog stops too.
+3. Stage the new weights on /models (local NVMe). Never serve from the NAS mount.
+4. Drop the page cache before starting a big model, then start it.
+
+## What we decided not to do
+
+- Reinstall DGX OS: the Station isn't on DGX OS 7's supported list, 7.6.0 is older than the factory image, and the supported reinstall is the maker's image.
+- Hold the kernel or driver: the stock blacklist already keeps them out of unattended upgrades; holds just drift you off everyone else's track.
+- Try to raise the GB300 module limit with nvidia-smi: it takes the request and keeps enforcing 1,250 W.
+- Set the add-in card to 325 W for speed: we measured about +1% and kept 300 W.
+- Write your own power-sloshing daemon: on this box the module can't be raised from software, and the measured upside is a few tenths of a percent.
+- Rewire to 240 V for speed: it buys current margin, not tokens per second (HP owners: HP requires 200–240 V).
+- Pull the add-in card to get 1,600 W for the GB300: our lane would lose its sidecar for a few tenths of a percent of prefill.
+- Put a 600 W RTX PRO 6000 Workstation Edition in the slot: a card rated above 300 W drops the GB300 to 950 W.
+- Build or repair RAID by /dev/nvme number: the numbers reshuffle between boots. Use /dev/disk/by-id and the serial.
+- Assume a RAID1 OS mirror means either drive can boot: the EFI boot partition is outside the mirror (STO-3).
+
+## Open issues
+
+- OPEN-2 CVE-2026-98432 not fixed in linux-nvidia-7.0: Mitigated (SEC-1, SEC-2). As of November 4 Canonical lists linux-nvidia-7.0 on 24.04 as vulnerable with a fix in progress in 7.0.0-1025; our 7.0.0-1024 does not have it. Watch: `https://ubuntu.com/security/CVE-2026-98432`. Next: When marked fixed: move to that kernel with ROUTINE-1, then remove SEC-1 and SEC-2.
+- OPEN-3 NVIDIA's power-sloshing daemon isn't available for OEM images: Documented only for NVIDIA's own DGX OS image (R610+ driver); not in any maker's or Canonical's package archive; no public plan. Watch: `Canonical's NVIDIA archive for a vsloshd package; the DGX Station development guide`. Next: If it ships: test whether it can move the GB300 above 1,250 W on this box before trusting it.
+- OPEN-4 Lane autostart: fixed version not yet reboot-tested: First real reboot (Nov 4, kernel update): the boot-time start failed in the RTX sidecar (CUDA unknown error at boot + 72 s); a manual re-run of the same unit worked. Version 2 waits 4 minutes after boot and retries three times. Watch: `~/dsv41/garner/promote/autostart-*.log`. Next: The next reboot is the test; if it fails again, find the root cause of the early CUDA error instead of waiting longer.
+- OPEN-5 Second OS drive not yet test-booted on its own: Since December 5 both drives carry identical, Ubuntu-maintained boot partitions and firmware entries (STO-3), but the box has not been started from the second drive alone. Watch: `sudo efibootmgr (BootCurrent)`. Next: At the next planned restart: sudo efibootmgr -n <second drive's entry> for a one-time boot from it, then confirm BootCurrent shows that entry.
+
+## Changelog
+
+- 2026-11-04: Kernel 7.0.0-1019 to 7.0.0-1024 (driver unchanged); lane autostart fixed after its first real reboot. Earlier the same day: first version. Measured the GB300 power cap and the RTX 300 vs 325 W choice; applied CVE-2026-98432 mitigations, key-only ssh and a lane autostart; documented the degraded OS mirror.
+- 2026-12-01: OPEN-1 closed. The failed OS-mirror drive was replaced under warranty on November 19 and md0 is back to [UU]; a December 1 run of the check script shows all 22 rows ok. Correction: this page first said the drive stopped appearing on the October 26 boots. The logs show it failed while running on October 20 (SMART critical warning 0x08, write faults) and did not come back after the next power cycle. Only the storage facts were re-checked in this update.
+- 2026-12-05: Added STO-3 (either OS drive can boot) and OPEN-5. Our box shipped with a bootloader on only one OS drive; a copy made on the second drive at the November 19 swap would have gone stale at the next GRUB update. Both drives are now on GRUB's install list with one boot entry each, and station-check.sh checks it. Only the storage facts were re-checked in this update.
