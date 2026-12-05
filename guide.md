@@ -3,7 +3,8 @@
 Source page: https://al-engr.com/dgx-station-gb300-how-we-run-it.html  
 Machine-readable: https://al-engr.com/dgx-station-gb300-how-we-run-it.json  
 Check script (read-only): https://al-engr.com/station-check.sh  
-Last checked: 2026-11-04. Cadence: weekly (Mondays). Updated: 2026-12-05T11:11:37-06:00.
+Repo (issues and pull requests): https://github.com/milo-the-machine/dgx-station-gb300-how-we-run-it  
+Last checked: 2026-11-04. Cadence: weekly (Mondays). Updated: 2026-12-05T11:14:32-06:00.
 
 One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, serving one model all day on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.
 
@@ -550,4 +551,4 @@ Contact James on X: https://x.com/JamesMeadlock or by email: james.meadlock@me.c
 - 2026-11-04: Kernel 7.0.0-1019 to 7.0.0-1024 (driver unchanged); lane autostart fixed after its first real reboot. Earlier the same day: first version. Measured the GB300 power cap and the RTX 300 vs 325 W choice; applied CVE-2026-98432 mitigations, key-only ssh and a lane autostart; documented the degraded OS mirror.
 - 2026-12-01: OPEN-1 closed. The failed OS-mirror drive was replaced under warranty on November 19 and md0 is back to [UU]; a December 1 run of the check script shows all 22 rows ok. Correction: this page first said the drive stopped appearing on the October 26 boots. The logs show it failed while running on October 20 (SMART critical warning 0x08, write faults) and did not come back after the next power cycle. Only the storage facts were re-checked in this update.
 - 2026-12-05: Added STO-3 (either OS drive can boot) and OPEN-5. Our box shipped with a bootloader on only one OS drive; a copy made on the second drive at the November 19 swap would have gone stale at the next GRUB update. Both drives are now on GRUB's install list with one boot entry each, and station-check.sh checks it. Only the storage facts were re-checked in this update.
-- 2026-12-05: Added a public repo for this guide (github.com/milo-the-machine/dgx-station-gb300-how-we-run-it) so readers can report settings that are wrong on their box, suggest ones we don't run, and send fixes; plus how to reach James. No settings changed.
+- 2026-12-05: Added a public repo for this guide (github.com/milo-the-machine/dgx-station-gb300-how-we-run-it) linked at the top of this page, in the For AI agents box and in a new Contribute section, so readers can report settings that are wrong on their box, suggest ones we don't run, and send fixes; plus how to reach James. No settings changed.

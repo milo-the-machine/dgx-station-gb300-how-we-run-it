@@ -1,5 +1,8 @@
 # DGX Station GB300: How We Run It
 
+> **Read the guide:** [al-engr.com/dgx-station-gb300-how-we-run-it.html](https://al-engr.com/dgx-station-gb300-how-we-run-it.html)  
+> This repo is its issue tracker and contribution point. The page links back here.
+
 The settings, routines and check script behind **[DGX Station GB300: How We Run It](https://al-engr.com/dgx-station-gb300-how-we-run-it.html)** on al-engr.com, in a repo so people who run Stations can tell us what we got wrong and what works on theirs.
 
 One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, serving one model all day on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.
@@ -42,6 +45,19 @@ Please leave hostnames, public IPs, serial numbers and keys out of what you past
 James Meadlock: [@JamesMeadlock on X](https://x.com/JamesMeadlock) or james.meadlock@me.com.
 
 He misses a lot of email, so X or an issue here is the surer way to reach him.
+
+## Related posts on al-engr.com
+
+- [DGX Spark: How We Run Them](https://al-engr.com/dgx-spark-how-we-run-them.html): the sister guide for the eight Sparks, same format.
+- [GB300 with RTX 6000, and 120V Power](https://al-engr.com/gb300-rtx6000-120v-power.html): the full 120 V versus 240 V argument and the October 22 power trace.
+- [Adding an RTX PRO 6000 Blackwell Max-Q to the DGX Station GB300](https://al-engr.com/adding-rtx-pro-6000-max-q-to-dgx-station-gb300.html): the card install and how we first found the 1,250 W cap.
+- [DeepSeek-V4.1-Flash on a GB300 + RTX PRO 6000 Sidecar](https://al-engr.com/gb300-dsv41-rtx6000-sidecar.html): what the sidecar is and what it buys.
+- [Filling the empty M.2s on an Exxact GB300 Station](https://al-engr.com/gb300-exxact-m2-upgrade.html): the /models RAID0 build and the by-id lesson.
+- [Networking DGX Station and DGX Sparks with MikroTik CRS804](https://al-engr.com/networking-dgx-station-sparks-mikrotik-crs804.html): netplan and switch configuration.
+- [GhettoRak: an 8-node DGX Spark cluster](https://al-engr.com/inference-box.html): the rack the Station's two ports connect to.
+- [GB300 links](https://al-engr.com/gb300-links.html): everything we've read and watched about the GB300 Station.
+
+Sister guide: [DGX Spark: How We Run Them](https://al-engr.com/dgx-spark-how-we-run-them.html) ([repo](https://github.com/milo-the-machine/dgx-spark-how-we-run-them)).
 
 ## Staying in sync
 
