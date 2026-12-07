@@ -4,7 +4,7 @@ Source page: https://al-engr.com/dgx-station-gb300-how-we-run-it.html
 Machine-readable: https://al-engr.com/dgx-station-gb300-how-we-run-it.json  
 Check script (read-only): https://al-engr.com/station-check.sh  
 Repo (issues and pull requests): https://github.com/milo-the-machine/dgx-station-gb300-how-we-run-it  
-Last checked: 2026-12-05. Cadence: weekly (Mondays). Updated: 2026-12-05T11:21:10-06:00.
+Last checked: 2026-12-05. Cadence: weekly (Mondays). Updated: 2026-12-06T22:13:15-06:00.
 
 One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, serving one model all day on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.
 
@@ -351,7 +351,7 @@ Undo: n/a
 ### STO-3 Either OS drive can boot the box
 
 - What we use: An EFI boot partition on both OS-mirror drives, both on GRUB's install list (grub-efi/install_devices), one firmware boot entry per drive
-- Why: The RAID1 mirrors the operating system, but the small EFI boot partition sits outside the mirror, one per drive. When we bought our Station only one of the two drives had a bootloader, so losing that drive would have stopped the box from starting even with a good copy of the OS on the other. Out of the box Ubuntu also updates only the boot partition it has mounted, so a hand-made copy on the second drive goes stale at the next GRUB or shim update. We don't know how many units or which makers ship this way, or whether it has since been fixed at the factory; the check takes a second.
+- Why: The RAID1 mirrors the operating system, but the small EFI boot partition sits outside the mirror, one per drive. When we bought our Station only one of the two drives had a bootloader, so losing that drive would have stopped the box from starting even with a good copy of the OS on the other. Out of the box Ubuntu also updates only the boot partition it has mounted, so a hand-made copy on the second drive goes stale at the next GRUB or shim update. Paul Torruella checked an Exxact Valence DGX Station (VWS-158270643) and confirmed the same on that unit: only one of its two boot drives can boot. We don't know which other units or makers are affected, or whether newer ones ship fixed; the check takes a second.
 - Applies to: all with the two-drive OS mirror
 - Reboot: no · downtime: none
 - Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#storage
@@ -554,3 +554,4 @@ Contact James on X: https://x.com/JamesMeadlock or by email: james.meadlock@me.c
 - 2026-12-05: Added a public repo for this guide (github.com/milo-the-machine/dgx-station-gb300-how-we-run-it) linked at the top of this page, in the For AI agents box and in a new Contribute section, so readers can report settings that are wrong on their box, suggest ones we don't run, and send fixes; plus how to reach James. No settings changed.
 - 2026-12-05: The weekly check is now a scheduled job (Mondays): check script, Canonical's CVE tracker, the box's package lists, NVIDIA's Station docs and the forum; every change also updates the repo. No settings changed.
 - 2026-12-05: OPEN-2: Canonical's tracker now lists linux-nvidia-7.0 on 24.04 as fixed in 7.0.0-1025.26~24.04.1 (ubuntu.com/security/CVE-2026-98432); our kernel is still 7.0.0-1024. No settings changed.
+- 2026-12-06: STO-3: Paul Torruella checked an Exxact Valence DGX Station (VWS-158270643) at our request and confirmed the same fault: only one of its two boot drives can boot. He told us he would look at this page and fix it on that unit. Thanks to him for checking. No settings changed.

@@ -321,7 +321,7 @@
    "area": "storage",
    "title": "Either OS drive can boot the box",
    "value": "An EFI boot partition on both OS-mirror drives, both on GRUB's install list (grub-efi/install_devices), one firmware boot entry per drive",
-   "why": "The RAID1 mirrors the operating system, but the small EFI boot partition sits outside the mirror, one per drive. When we bought our Station only one of the two drives had a bootloader, so losing that drive would have stopped the box from starting even with a good copy of the OS on the other. Out of the box Ubuntu also updates only the boot partition it has mounted, so a hand-made copy on the second drive goes stale at the next GRUB or shim update. We don't know how many units or which makers ship this way, or whether it has since been fixed at the factory; the check takes a second.",
+   "why": "The RAID1 mirrors the operating system, but the small EFI boot partition sits outside the mirror, one per drive. When we bought our Station only one of the two drives had a bootloader, so losing that drive would have stopped the box from starting even with a good copy of the OS on the other. Out of the box Ubuntu also updates only the boot partition it has mounted, so a hand-made copy on the second drive goes stale at the next GRUB or shim update. Paul Torruella checked an Exxact Valence DGX Station (VWS-158270643) and confirmed the same on that unit: only one of its two boot drives can boot. We don't know which other units or makers are affected, or whether newer ones ship fixed; the check takes a second.",
    "check": "lsblk -o NAME,PARTTYPENAME,PARTUUID; sudo debconf-show grub-efi-arm64 | grep install_devices:; sudo efibootmgr",
    "expect": "an EFI System partition on each md0 drive; both listed in install_devices; one Ubuntu boot entry per partition",
    "apply_for_humans": [
@@ -555,7 +555,11 @@
   {
    "date": "2026-12-05",
    "change": "OPEN-2: Canonical's tracker now lists linux-nvidia-7.0 on 24.04 as fixed in 7.0.0-1025.26~24.04.1 (ubuntu.com/security/CVE-2026-98432); our kernel is still 7.0.0-1024. No settings changed."
+  },
+  {
+   "date": "2026-12-06",
+   "change": "STO-3: Paul Torruella checked an Exxact Valence DGX Station (VWS-158270643) at our request and confirmed the same fault: only one of its two boot drives can boot. He told us he would look at this page and fix it on that unit. Thanks to him for checking. No settings changed."
   }
  ],
- "dateModified": "2026-12-05T11:21:10-06:00"
+ "dateModified": "2026-12-06T22:13:15-06:00"
 }
