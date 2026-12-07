@@ -5,7 +5,7 @@
  "json": "https://al-engr.com/dgx-station-gb300-how-we-run-it.json",
  "markdown": "https://al-engr.com/dgx-station-gb300-how-we-run-it.md",
  "check_script": "https://al-engr.com/station-check.sh",
- "last_checked": "2026-12-05",
+ "last_checked": "2026-12-07",
  "check_cadence": "weekly (Mondays)",
  "scope": "One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, serving one model all day on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.",
  "context": "single-box inference server",

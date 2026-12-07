@@ -4,7 +4,7 @@ Source page: https://al-engr.com/dgx-station-gb300-how-we-run-it.html
 Machine-readable: https://al-engr.com/dgx-station-gb300-how-we-run-it.json  
 Check script (read-only): https://al-engr.com/station-check.sh  
 Repo (issues and pull requests): https://github.com/milo-the-machine/dgx-station-gb300-how-we-run-it  
-Last checked: 2026-12-05. Cadence: weekly (Mondays). Updated: 2026-12-06T22:14:28-06:00.
+Last checked: 2026-12-07. Cadence: weekly (Mondays). Updated: 2026-12-06T22:14:28-06:00.
 
 One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, serving one model all day on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.
 
