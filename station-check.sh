@@ -35,6 +35,7 @@ cdi=$(nvidia-ctk cdi list 2>/dev/null | grep -c '^nvidia.com/gpu=GPU-'); cmp SW-
 cg=$(awk -F'"' '/CoherentGPUMemoryMode/{print $2}' /proc/driver/nvidia/params 2>/dev/null); cmp MEM-1 "coherent memory mode (CDMM)" "driver" "${cg:-unset}"
 mt=$(awk '/MemTotal/{print $2}' /proc/meminfo); [ "$mt" -lt 600000000 ] && emit MEM-1b "MemTotal kB (~518.5 M with CDMM)" "<600000000" "$mt" ok || emit MEM-1b "MemTotal kB (~518.5 M with CDMM)" "<600000000" "$mt" differs
 sw=$(awk '/SwapTotal/{print $2}' /proc/meminfo); nb=$(sysctl -n kernel.numa_balancing); cmp MEM-2 "swap kB / NUMA balancing" "0/0" "$sw/$nb"
+cmp MEM-3 "boot target / desktop (gdm)" "multi-user.target/inactive" "$(systemctl get-default 2>/dev/null)/$(systemctl is-active gdm 2>/dev/null)"
 # --- power
 if [ -n "$GB" ]; then mc=$(nvidia-smi -i "$GB" -q -d POWER | awk '/Module Power Readings/{m=1} m&&/Current Power Limit/{print int($5); exit}')
   mr=$(nvidia-smi -i "$GB" -q -d POWER | awk '/Module Power Readings/{m=1} m&&/Requested Power Limit/{print int($5); exit}')

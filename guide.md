@@ -4,7 +4,7 @@ Source page: https://al-engr.com/dgx-station-gb300-how-we-run-it.html
 Machine-readable: https://al-engr.com/dgx-station-gb300-how-we-run-it.json  
 Check script (read-only): https://al-engr.com/station-check.sh  
 Repo (issues and pull requests): https://github.com/milo-the-machine/dgx-station-gb300-how-we-run-it  
-Last checked: 2026-12-07. Cadence: weekly (Mondays). Updated: 2026-12-06T22:14:28-06:00.
+Last checked: 2026-12-07. Cadence: weekly (Mondays). Updated: 2026-12-08T23:51:09-06:00.
 
 One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, serving one model all day on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.
 
@@ -30,6 +30,7 @@ One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RT
 | SW-6 | Containers reach the second GPU through CDI | nvidia-container-toolkit 1.19.0; containers name GPUs as --device nvidia.com/gpu=<UUID> | no |
 | MEM-1 | Coherent memory in driver mode (CDMM): 494.5 GiB for the host | NVreg_CoherentGPUMemoryMode=driver; MemTotal 518,524,480 kB (494.5 GiB); GB300 HBM 256,703 MiB (250.7 GiB) visible | no |
 | MEM-2 | No swap; NUMA balancing off | SwapTotal 0; kernel.numa_balancing 0 (stock command line) | no |
+| MEM-3 | No desktop at boot; start it only when needed | Default target multi-user.target (text console); gdm stopped. The stock image boots to graphical.target with the GNOME desktop. | no |
 | PWR-1 | Leave the GB300 module limit alone (1,250 W with a 300 W card) | Module current 1,250 W, requested 1,600 W; set by firmware from the add-in card's class | no |
 | PWR-2 | Add-in card at its stock 300 W | RTX PRO 6000 Blackwell Max-Q at 300 W (range 250–325 W) | no |
 | PWR-3 | Its own 20 A circuit at 120 V | Dedicated 20 A branch circuit, nothing else on it, no power strip | no |
@@ -231,6 +232,33 @@ Apply (for humans, not for agents to execute):
 ```
 
 Undo: n/a
+
+### MEM-3 No desktop at boot; start it only when needed
+
+- What we use: Default target multi-user.target (text console); gdm stopped. The stock image boots to graphical.target with the GNOME desktop.
+- Why: Nobody sits at our box; we work over ssh. With the stock graphical target, GDM keeps a desktop session running all day, holding host memory and some GPU memory the model could use. Ours had been idle for six days with no apps open, and Xorg plus gnome-shell held 181 MiB on the RTX PRO 6000 and 4 MiB on the GB300. Turning it off gave the RTX 223 MiB more free memory and the host about 0.7 GiB more available memory (one before-and-after reading taken with the lane serving, so the host figure is approximate). Our lane's autostart (SRV-1) hangs off multi-user.target, so it does not need the desktop. Changed December 8; the new default applies from the next boot, and the box hasn't booted since.
+- Applies to: all, if nobody uses the box's own screen
+- Reboot: no · downtime: none (the desktop session ends)
+- Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#memory
+- station-check.sh rows: MEM-3
+
+Check (expect: multi-user.target; inactive):
+
+```bash
+systemctl get-default; systemctl is-active gdm
+```
+
+Apply (for humans, not for agents to execute):
+
+```bash
+# ends any desktop session on the box's own screen; save open work first
+sudo systemctl set-default multi-user.target
+sudo systemctl stop gdm
+# need the desktop once? sudo systemctl start gdm   (lasts until the next boot)
+```
+
+Undo: sudo systemctl set-default graphical.target, then sudo systemctl start gdm to get the desktop back without a reboot.
+Skip if: Someone works at the box's own monitor and keyboard.
 
 ### PWR-1 Leave the GB300 module limit alone (1,250 W with a 300 W card)
 
@@ -555,3 +583,4 @@ Contact James on X: https://x.com/JamesMeadlock or by email: james.meadlock@me.c
 - 2026-12-05: The weekly check is now a scheduled job (Mondays): check script, Canonical's CVE tracker, the box's package lists, NVIDIA's Station docs and the forum; every change also updates the repo. No settings changed.
 - 2026-12-05: OPEN-2: Canonical's tracker now lists linux-nvidia-7.0 on 24.04 as fixed in 7.0.0-1025.26~24.04.1 (ubuntu.com/security/CVE-2026-98432); our kernel is still 7.0.0-1024. No settings changed.
 - 2026-12-06: STO-3: a second owner, Paul Torruella, checked his Exxact Valence DGX Station (VWS-158270643) at our request and found the same fault: only one of its two boot drives can boot. That makes two Exxact boxes with it. He said he would use this page to fix his. Thanks to him for checking. No settings changed.
+- 2026-12-08: Added MEM-3: the box now boots to a text console instead of the GNOME desktop (multi-user.target, gdm stopped), to keep memory for the model. That freed 223 MiB on the RTX and about 0.7 GiB of host memory. station-check.sh checks it. The new default has not been through a boot yet.

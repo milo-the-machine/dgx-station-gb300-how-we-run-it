@@ -206,6 +206,31 @@
    ]
   },
   {
+   "skip_if": "Someone works at the box's own monitor and keyboard.",
+   "check_note": "",
+   "id": "MEM-3",
+   "area": "memory",
+   "title": "No desktop at boot; start it only when needed",
+   "value": "Default target multi-user.target (text console); gdm stopped. The stock image boots to graphical.target with the GNOME desktop.",
+   "why": "Nobody sits at our box; we work over ssh. With the stock graphical target, GDM keeps a desktop session running all day, holding host memory and some GPU memory the model could use. Ours had been idle for six days with no apps open, and Xorg plus gnome-shell held 181 MiB on the RTX PRO 6000 and 4 MiB on the GB300. Turning it off gave the RTX 223 MiB more free memory and the host about 0.7 GiB more available memory (one before-and-after reading taken with the lane serving, so the host figure is approximate). Our lane's autostart (SRV-1) hangs off multi-user.target, so it does not need the desktop. Changed December 8; the new default applies from the next boot, and the box hasn't booted since.",
+   "check": "systemctl get-default; systemctl is-active gdm",
+   "expect": "multi-user.target; inactive",
+   "apply_for_humans": [
+    "# ends any desktop session on the box's own screen; save open work first",
+    "sudo systemctl set-default multi-user.target",
+    "sudo systemctl stop gdm",
+    "# need the desktop once? sudo systemctl start gdm   (lasts until the next boot)"
+   ],
+   "undo": "sudo systemctl set-default graphical.target, then sudo systemctl start gdm to get the desktop back without a reboot.",
+   "reboot": false,
+   "downtime": "none (the desktop session ends)",
+   "applies_to": "all, if nobody uses the box's own screen",
+   "source": "https://al-engr.com/dgx-station-gb300-how-we-run-it.html#memory",
+   "check_ids": [
+    "MEM-3"
+   ]
+  },
+  {
    "skip_if": "",
    "check_note": "",
    "id": "PWR-1",
@@ -559,7 +584,11 @@
   {
    "date": "2026-12-06",
    "change": "STO-3: a second owner, Paul Torruella, checked his Exxact Valence DGX Station (VWS-158270643) at our request and found the same fault: only one of its two boot drives can boot. That makes two Exxact boxes with it. He said he would use this page to fix his. Thanks to him for checking. No settings changed."
+  },
+  {
+   "date": "2026-12-08",
+   "change": "Added MEM-3: the box now boots to a text console instead of the GNOME desktop (multi-user.target, gdm stopped), to keep memory for the model. That freed 223 MiB on the RTX and about 0.7 GiB of host memory. station-check.sh checks it. The new default has not been through a boot yet."
   }
  ],
- "dateModified": "2026-12-06T22:14:28-06:00"
+ "dateModified": "2026-12-08T23:51:09-06:00"
 }
