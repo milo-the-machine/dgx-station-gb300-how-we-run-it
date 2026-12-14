@@ -4,7 +4,7 @@ Source page: https://al-engr.com/dgx-station-gb300-how-we-run-it.html
 Machine-readable: https://al-engr.com/dgx-station-gb300-how-we-run-it.json  
 Check script (read-only): https://al-engr.com/station-check.sh  
 Repo (issues and pull requests): https://github.com/milo-the-machine/dgx-station-gb300-how-we-run-it  
-Last checked: 2026-12-07. Cadence: weekly (Mondays). Updated: 2026-12-08T23:51:09-06:00.
+Last checked: 2026-12-14. Cadence: weekly (Mondays). Updated: 2026-12-14T06:47:20-06:00.
 
 One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, serving one model all day on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.
 
@@ -562,9 +562,9 @@ Skip if: You start models by hand or run a different lane.
 
 ## Open issues
 
-- OPEN-2 CVE-2026-98432 not fixed in linux-nvidia-7.0: Mitigated (SEC-1, SEC-2). As of December 5 Canonical lists linux-nvidia-7.0 on 24.04 as fixed in 7.0.0-1025.26~24.04.1; our 7.0.0-1024 does not have it. The package lists show 7.0.0-1027.28 as the newest kernel available. Watch: `https://ubuntu.com/security/CVE-2026-98432`. Next: Now marked fixed: move to the fixed kernel with ROUTINE-1 in a planned window (the lane comes first), confirm it, then remove SEC-1 and SEC-2.
+- OPEN-2 CVE-2026-98432 not fixed in linux-nvidia-7.0: Mitigated (SEC-1, SEC-2). Canonical lists linux-nvidia-7.0 on 24.04 as fixed in 7.0.0-1025.26~24.04.1 (checked December 14). Our box restarted on December 13 and now runs 7.0.0-1027-nvidia-64k, which is newer than the fix; SW-2 and SW-3 below still show the November values until they are reviewed. Watch: `https://ubuntu.com/security/CVE-2026-98432`. Next: Now marked fixed and installed: confirm the fix on the running kernel, then remove SEC-1 and SEC-2.
 - OPEN-3 NVIDIA's power-sloshing daemon isn't available for OEM images: Documented only for NVIDIA's own DGX OS image (R610+ driver); not in any maker's or Canonical's package archive; no public plan. Watch: `Canonical's NVIDIA archive for a vsloshd package; the DGX Station development guide`. Next: If it ships: test whether it can move the GB300 above 1,250 W on this box before trusting it.
-- OPEN-4 Lane autostart: fixed version not yet reboot-tested: First real reboot (Nov 4, kernel update): the boot-time start failed in the RTX sidecar (CUDA unknown error at boot + 72 s); a manual re-run of the same unit worked. Version 2 waits 4 minutes after boot and retries three times. Watch: `~/dsv41/garner/promote/autostart-*.log`. Next: The next reboot is the test; if it fails again, find the root cause of the early CUDA error instead of waiting longer.
+- OPEN-4 Lane autostart: fixed version not yet reboot-tested: First real reboot (Nov 4, kernel update): the boot-time start failed in the RTX sidecar (CUDA unknown error at boot + 72 s); a manual re-run of the same unit worked. Version 2 waits 4 minutes after boot and retries three times. The December 13 restart did not test it: the start script logged 'skip: MAINTENANCE flag' and did nothing. Watch: `~/dsv41/garner/promote/autostart-*.log`. Next: The next restart with the maintenance flag cleared is the test; if it fails again, find the root cause of the early CUDA error instead of waiting longer.
 - OPEN-5 Second OS drive not yet test-booted on its own: Since December 5 both drives carry identical, Ubuntu-maintained boot partitions and firmware entries (STO-3), but the box has not been started from the second drive alone. Watch: `sudo efibootmgr (BootCurrent)`. Next: At the next planned restart: sudo efibootmgr -n <second drive's entry> for a one-time boot from it, then confirm BootCurrent shows that entry.
 
 ## Contribute, or get in touch
@@ -584,3 +584,4 @@ Contact James on X: https://x.com/JamesMeadlock or by email: james.meadlock@me.c
 - 2026-12-05: OPEN-2: Canonical's tracker now lists linux-nvidia-7.0 on 24.04 as fixed in 7.0.0-1025.26~24.04.1 (ubuntu.com/security/CVE-2026-98432); our kernel is still 7.0.0-1024. No settings changed.
 - 2026-12-06: STO-3: a second owner, Paul Torruella, checked his Exxact Valence DGX Station (VWS-158270643) at our request and found the same fault: only one of its two boot drives can boot. That makes two Exxact boxes with it. He said he would use this page to fix his. Thanks to him for checking. No settings changed.
 - 2026-12-08: Added MEM-3: the box now boots to a text console instead of the GNOME desktop (multi-user.target, gdm stopped), to keep memory for the model. That freed 223 MiB on the RTX and about 0.7 GiB of host memory. station-check.sh checks it. The new default has not been through a boot yet.
+- 2026-12-14: The box restarted on December 13 and now runs kernel 7.0.0-1027 and driver 595.112.07 (checked by the weekly collector); OPEN-2 and OPEN-4 text updated. SW-2 and SW-3 still list the November values pending review.

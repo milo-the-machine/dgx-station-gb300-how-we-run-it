@@ -5,7 +5,7 @@
  "json": "https://al-engr.com/dgx-station-gb300-how-we-run-it.json",
  "markdown": "https://al-engr.com/dgx-station-gb300-how-we-run-it.md",
  "check_script": "https://al-engr.com/station-check.sh",
- "last_checked": "2026-12-07",
+ "last_checked": "2026-12-14",
  "check_cadence": "weekly (Mondays)",
  "scope": "One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, serving one model all day on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.",
  "context": "single-box inference server",
@@ -530,9 +530,9 @@
   {
    "id": "OPEN-2",
    "title": "CVE-2026-98432 not fixed in linux-nvidia-7.0",
-   "status": "Mitigated (SEC-1, SEC-2). As of December 5 Canonical lists linux-nvidia-7.0 on 24.04 as fixed in 7.0.0-1025.26~24.04.1; our 7.0.0-1024 does not have it. The package lists show 7.0.0-1027.28 as the newest kernel available.",
+   "status": "Mitigated (SEC-1, SEC-2). Canonical lists linux-nvidia-7.0 on 24.04 as fixed in 7.0.0-1025.26~24.04.1 (checked December 14). Our box restarted on December 13 and now runs 7.0.0-1027-nvidia-64k, which is newer than the fix; SW-2 and SW-3 below still show the November values until they are reviewed.",
    "watch": "https://ubuntu.com/security/CVE-2026-98432",
-   "next": "Now marked fixed: move to the fixed kernel with ROUTINE-1 in a planned window (the lane comes first), confirm it, then remove SEC-1 and SEC-2."
+   "next": "Now marked fixed and installed: confirm the fix on the running kernel, then remove SEC-1 and SEC-2."
   },
   {
    "id": "OPEN-3",
@@ -544,9 +544,9 @@
   {
    "id": "OPEN-4",
    "title": "Lane autostart: fixed version not yet reboot-tested",
-   "status": "First real reboot (Nov 4, kernel update): the boot-time start failed in the RTX sidecar (CUDA unknown error at boot + 72 s); a manual re-run of the same unit worked. Version 2 waits 4 minutes after boot and retries three times.",
+   "status": "First real reboot (Nov 4, kernel update): the boot-time start failed in the RTX sidecar (CUDA unknown error at boot + 72 s); a manual re-run of the same unit worked. Version 2 waits 4 minutes after boot and retries three times. The December 13 restart did not test it: the start script logged 'skip: MAINTENANCE flag' and did nothing.",
    "watch": "~/dsv41/garner/promote/autostart-*.log",
-   "next": "The next reboot is the test; if it fails again, find the root cause of the early CUDA error instead of waiting longer."
+   "next": "The next restart with the maintenance flag cleared is the test; if it fails again, find the root cause of the early CUDA error instead of waiting longer."
   },
   {
    "id": "OPEN-5",
@@ -588,7 +588,11 @@
   {
    "date": "2026-12-08",
    "change": "Added MEM-3: the box now boots to a text console instead of the GNOME desktop (multi-user.target, gdm stopped), to keep memory for the model. That freed 223 MiB on the RTX and about 0.7 GiB of host memory. station-check.sh checks it. The new default has not been through a boot yet."
+  },
+  {
+   "date": "2026-12-14",
+   "change": "The box restarted on December 13 and now runs kernel 7.0.0-1027 and driver 595.112.07 (checked by the weekly collector); OPEN-2 and OPEN-4 text updated. SW-2 and SW-3 still list the November values pending review."
   }
  ],
- "dateModified": "2026-12-08T23:51:09-06:00"
+ "dateModified": "2026-12-14T06:47:20-06:00"
 }
