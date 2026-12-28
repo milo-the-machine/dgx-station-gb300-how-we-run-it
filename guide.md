@@ -4,7 +4,7 @@ Source page: https://al-engr.com/dgx-station-gb300-how-we-run-it.html
 Machine-readable: https://al-engr.com/dgx-station-gb300-how-we-run-it.json  
 Check script (read-only): https://al-engr.com/station-check.sh  
 Repo (issues and pull requests): https://github.com/milo-the-machine/dgx-station-gb300-how-we-run-it  
-Last checked: 2026-12-28. Cadence: weekly (Mondays). Updated: 2026-12-28T02:51:04-06:00.
+Last checked: 2026-12-28. Cadence: weekly (Mondays). Updated: 2026-12-28T12:07:14-06:00.
 
 One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, used as our inference test lab on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.
 
@@ -47,7 +47,7 @@ One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RT
 ### SW-1 Keep the maker's factory Ubuntu image (not DGX OS)
 
 - What we use: Ubuntu OEM 24.04 arm64+nvidia-64k as shipped by MSI (now 24.04.5); no /etc/dgx-release
-- Why: Every Station maker ships the same Canonical OEM base: NVIDIA's kernel and driver from Canonical's NVIDIA archive, the GB300 workstation meta package and NVIDIA's dgx-desktop tuning packages; the maker layer is EULAs, a logo and sometimes a wallpaper. DGX OS 7 doesn't list the Station as a supported system, its 7.6.0 release ships an older driver (580.178.04) and kernel (7.0.0-1018) than this image, and NVIDIA's Station guide names the maker's repositories as the image source for a reinstall.
+- Why: All makers ship the same Canonical OEM software plus EULAs and a logo. DGX OS 7 doesn't list the Station as supported, and 7.6.0 ships an older driver and kernel.
 - Applies to: all
 - Reboot: no · downtime: none
 - Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#which
@@ -71,7 +71,7 @@ Undo: n/a
 ### SW-2 Kernel 7.0.0-1028-nvidia-64k (stock HWE meta, nothing held)
 
 - What we use: 7.0.0-1028-nvidia-64k via linux-nvidia-64k-hwe-24.04 (installed December 28, 2026); 7.0.0-1027 kept as the fallback
-- Why: The first Station kernel with the fix for the public local-root bug CVE-2026-99284 (SEC-4). Stock kernel from Canonical, moved by hand because unattended-upgrades is told not to touch it (SW-5). No apt holds, so the box stays on the same track as everyone else's.
+- Why: First Station kernel with the fix for the public local-root bug CVE-2026-99284 (SEC-4). Stock from Canonical, moved by hand (SW-5). No apt holds: we stay on everyone else's track.
 - Applies to: all
 - Reboot: yes · downtime: one reboot (~4 min to ssh)
 - Source: https://al-engr.com/gb300-station-config.html
@@ -98,7 +98,7 @@ Undo: Pick 7.0.0-1027 in GRUB. Check a fallback before you rely on it: modinfo -
 ### SW-3 GPU driver 595.112.07 (open), from Canonical's NVIDIA archive
 
 - What we use: nvidia-driver-595-open 595.112.07; the module for the running kernel matches
-- Why: The stock driver track for this image. A driver whose kernel module is missing for the running kernel is the classic first-boot failure on this box. NVIDIA's bulletin 5950 (CVE-2026-65152, CVSS 8.8, a local user or container with GPU access) is fixed in 595.112.13, which was still in Ubuntu's test channel on December 28; we take it when it reaches the normal updates (OPEN-2).
+- Why: The stock driver track. A driver whose module is missing for the running kernel is the classic first-boot failure here. CVE-2026-65152 (CVSS 8.8) is fixed in 595.112.13, still in Ubuntu's test channel on December 28 (OPEN-2).
 - Applies to: all
 - Reboot: yes · downtime: one reboot
 - Source: https://al-engr.com/gb300-station-config.html
@@ -123,7 +123,7 @@ Undo: Keep the previous driver's .deb files before upgrading (we repack them wit
 ### SW-4 Stock NVIDIA tuning packages, no holds
 
 - What we use: hwe-dgx-gb300ws-meta 1.0ubuntu~24.04.20 with 18 dgx-desktop-* packages; apt-mark showhold empty
-- Why: These set the kernel command line (NUMA balancing off, init_on_alloc=0, the power-meter cap, PCI ACS overrides), ARP settings for two ports on two subnets, persistence mode, Docker GPU options and more. We change none of them.
+- Why: They set the kernel command line, the ARP settings for two ports on two subnets, persistence mode, Docker GPU options and more. We change none of them.
 - Applies to: all
 - Reboot: no · downtime: none
 - Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#software
@@ -146,7 +146,7 @@ Undo: n/a (stock)
 ### SW-5 Security updates automatic; kernel and driver by hand
 
 - What we use: unattended-upgrades on; dgx-desktop-unattended-upgrades-blacklist keeps linux-image/modules/headers and nvidia-driver/kernel-common out of it
-- Why: Stock behaviour, and we like it: security fixes land on their own, and the two packages that can stop the GPU from coming up after a reboot only move in a window we plan (ROUTINE-1).
+- Why: Stock: security fixes land on their own; the kernel and driver, which can stop the GPU coming up after a reboot, move only in a window we plan (ROUTINE-1).
 - Applies to: all
 - Reboot: no · downtime: none
 - Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#updates
@@ -192,7 +192,7 @@ Undo: sudo rm /etc/cdi/nvidia.yaml
 ### MEM-1 Coherent memory in driver mode (CDMM): 494.5 GiB for the host
 
 - What we use: NVreg_CoherentGPUMemoryMode=driver; MemTotal 518,524,480 kB (494.5 GiB); GB300 HBM 256,703 MiB (250.7 GiB) visible
-- Why: This is the stock setting on this image. With it, Linux sees Grace memory only, and the GPU's HBM is managed by the driver. Plan models against 250.7 GiB of HBM, not the 288 GB on the spec sheet.
+- Why: Stock setting. Linux sees Grace memory only, and the driver manages the GPU's HBM. Plan models against 250.7 GiB of HBM, not the 288 GB on the spec sheet.
 - Applies to: all
 - Reboot: no · downtime: none
 - Source: https://al-engr.com/gb300-station-config.html
@@ -238,7 +238,7 @@ Undo: n/a
 ### MEM-3 No desktop at boot; start it only when needed
 
 - What we use: Default target multi-user.target (text console); gdm stopped. The stock image boots to graphical.target with the GNOME desktop.
-- Why: Nobody sits at our box; we work over ssh. With the stock graphical target, GDM keeps a desktop session running all day, holding host memory and some GPU memory a model could use. Ours had been idle for six days with no apps open, and Xorg plus gnome-shell held 181 MiB on the RTX PRO 6000 and 4 MiB on the GB300. Turning it off gave the RTX 223 MiB more free memory and the host about 0.7 GiB more (one before-and-after reading, so the host figure is approximate). Changed December 8; it has held through every reboot since. If you use an IP-KVM, read BOOT-2 first: the text console may come up on the other display output.
+- Why: Nobody sits at our box. The idle stock desktop held memory a model could use: turning it off freed 223 MiB on the RTX and about 0.7 GiB on the host (one reading, so approximate). With an IP-KVM, read BOOT-2 first.
 - Applies to: all, if nobody uses the box's own screen
 - Reboot: no · downtime: none (the desktop session ends)
 - Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#memory
@@ -265,7 +265,7 @@ Skip if: Someone works at the box's own monitor and keyboard.
 ### BOOT-1 GRUB recordfail timeout 3 seconds
 
 - What we use: GRUB_RECORDFAIL_TIMEOUT=3 in /etc/default/grub. The stock image has no such line; GRUB's built-in fallback is 30 seconds.
-- Why: Our Station showed GRUB's menu for 30 seconds on every boot. GRUB treats a boot as failed until it can clear a flag on disk, and we think it cannot write that flag here because the OS sits on a RAID mirror; we have not proven the cause. Three seconds is long enough to pick another kernel by hand and does not hold up an unattended reboot.
+- Why: Ours showed GRUB's menu for 30 seconds on every boot. We think GRUB cannot clear its failed-boot flag because the OS is on a RAID mirror; we have not proven that. Three seconds still lets you pick another kernel by hand.
 - Applies to: all, if the box's GRUB shows a 30-second menu on every boot
 - Reboot: no · downtime: none (takes effect at the next boot)
 - Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#updates
@@ -290,7 +290,7 @@ Undo: Remove the GRUB_RECORDFAIL_TIMEOUT line and run sudo update-grub.
 ### BOOT-2 Know which display output gets the text console
 
 - What we use: No fbcon= setting. The text console goes to whichever output Linux numbers fb0; on ours that is currently the management chip's (astdrmfb), because no screen was detected on the NVIDIA card at the last boot.
-- Why: The Station has two display outputs: the NVIDIA card and the management chip (BMC). With the desktop off (MEM-3) the text console is all you get, and it goes to fb0. On ours the NVIDIA card takes fb0 only when it detects a screen or KVM at boot. If that cable is loose or the KVM is off, the console goes to the BMC output and the KVM shows a black screen; that is what happened on December 28. We tried pinning the console with fbcon=map:N and took it out again: N is that same number, so it breaks when the numbering changes. ssh is not affected.
+- Why: With the desktop off (MEM-3), the text console goes to whichever output Linux numbers fb0. On ours the NVIDIA card gets fb0 only if it detects a screen or KVM at boot; otherwise the KVM stays black. Pinning with fbcon=map:N breaks when the numbering changes.
 - Applies to: boxes with the desktop off and a screen or IP-KVM attached
 - Reboot: no · downtime: none
 - Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#updates
@@ -316,7 +316,7 @@ Skip if: The box runs a desktop (graphical.target) or a KVM/IP-KVM is not connec
 ### PWR-1 Leave the GB300 module limit alone (1,250 W with a 300 W card)
 
 - What we use: Module current 1,250 W, requested 1,600 W, with a 300 W card in the slot
-- Why: NVIDIA's Linux guide gives the split: 1,600 W total, and the GB300's share depends on the card in the slot (75 W or less, or none: 1,600 W; 76-300 W: 1,250 W; over 300 W: 950 W). Ours reports exactly that, and nvidia-smi can lower the module limit but not raise it above 1,250 W here. We measured the cost on the model we served in November: nothing on decode and well under 1% on prefill. Some Stations can move this budget while they run; ours didn't when we tested (OPEN-3).
+- Why: The card in the slot sets the GB300's share of the 1,600 W; a 76-300 W card leaves it 1,250 W. nvidia-smi can lower that but not raise it here (OPEN-3). Cost on our November model: nothing on decode, well under 1% on prefill.
 - Applies to: boxes with a 76–300 W add-in card
 - Reboot: no · downtime: none
 - Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#power
@@ -362,7 +362,7 @@ Undo: n/a
 ### PWR-3 Its own 20 A circuit at 120 V
 
 - What we use: Dedicated 20 A branch circuit, nothing else on it, no power strip
-- Why: The makers we checked rate the supply at its full 1,600 W from 115 V, so a healthy 120 V outlet loses no power budget. The current is the constraint: our measured peak works out to about 15.0–15.6 A against a 20 A circuit's 16 A continuous limit. HP is different: it requires a 200–240 V circuit.
+- Why: The makers we checked rate the supply at its full 1,600 W from 115 V. Current is the constraint: our measured peak works out to about 15.0–15.6 A against a 20 A circuit's 16 A continuous limit. HP requires a 200–240 V circuit.
 - Applies to: all except HP ZGX Fury (200–240 V required)
 - Reboot: no · downtime: none
 - Source: https://al-engr.com/gb300-rtx6000-120v-power.html
@@ -409,7 +409,7 @@ Undo: n/a
 ### STO-2 Model weights on local NVMe, never served from the NAS
 
 - What we use: /models = md1 RAID0 of two WD_BLACK SN850X 8 TB in the empty CX8 M.2 slots, XFS, nofail,noatime
-- Why: Loading or pinning weights over CIFS faults them in a little at a time and can take hours. RAID0 is fine because it is a cache: the weights also live on the NAS.
+- Why: Loading or pinning weights over CIFS can take hours. RAID0 is fine for a cache: the weights also live on the NAS.
 - Applies to: boxes with the extra drives
 - Reboot: no · downtime: none
 - Source: https://al-engr.com/gb300-exxact-m2-upgrade.html
@@ -432,7 +432,7 @@ Undo: n/a
 ### STO-3 Either OS drive can boot the box
 
 - What we use: An EFI boot partition on both OS-mirror drives, both on GRUB's install list (grub-efi/install_devices), one firmware boot entry per drive
-- Why: The RAID1 mirrors the operating system, but the small EFI boot partition sits outside the mirror, one per drive. When we bought our Station only one of the two drives had a bootloader, so losing that drive would have stopped the box from starting even with a good copy of the OS on the other. Out of the box Ubuntu also updates only the boot partition it has mounted, so a hand-made copy on the second drive goes stale at the next GRUB or shim update. A second owner, Paul Torruella, checked his Exxact Valence DGX Station (VWS-158270643) and found the same: only one of its two boot drives can boot. That makes two Exxact boxes with the problem. We don't know about other makers, or whether newer units ship fixed; the check takes a second.
+- Why: The EFI boot partition sits outside the mirror, one per drive. Ours had a bootloader on only one, as did Paul Torruella's Exxact Station; other makers and newer units are unknown. Stock Ubuntu updates only the mounted boot partition, so a hand-made copy goes stale.
 - Applies to: all with the two-drive OS mirror
 - Reboot: no · downtime: none
 - Source: https://al-engr.com/dgx-station-gb300-how-we-run-it.html#storage
@@ -480,7 +480,7 @@ Undo: Set mtu back to 1500 in netplan and netplan apply.
 ### SEC-1 MPTCP off
 
 - What we use: net.mptcp.enabled = 0 in /etc/sysctl.d/90-no-mptcp.conf
-- Why: Plain hardening now. It began as part of our workaround for CVE-2026-98432, which kernels from 7.0.0-1025 fix. Nothing we run uses MPTCP. If you are below 7.0.0-1025, update the kernel; that is the fix.
+- Why: Plain hardening; nothing we run uses MPTCP. It began in our workaround for CVE-2026-98432, which kernels from 7.0.0-1025 fix. Below that, update the kernel; that is the fix.
 - Applies to: optional, all
 - Reboot: no · downtime: none
 - Source: https://ubuntu.com/security/CVE-2026-98432
@@ -529,7 +529,7 @@ Undo: sudo rm /etc/ssh/sshd_config.d/00-key-only.conf && sudo systemctl reload s
 ### SEC-4 user.max_user_namespaces = 0
 
 - What we use: 0, persistent in /etc/sysctl.d/99-no-userns.conf (set December 28, 2026; the stock value here was 506,469)
-- Why: Blocks the first step of a public exploit that gives any local user root (CVE-2026-99284). The kernel fix is in 7.0.0-1028 and not in 1025 or 1027, so below 1028 this is your protection. We keep it on 1028 as hardening. Tested on ours: containers on both GPUs still work. Side effect: colord.service, a desktop color tool, shows as failed.
+- Why: Blocks the first step of a public exploit that gives any local user root (CVE-2026-99284). The kernel fix is in 7.0.0-1028, not 1025 or 1027; we keep it on 1028 too. Containers on both GPUs still work; colord.service, a desktop color tool, shows as failed.
 - Applies to: all headless Stations; required below kernel 7.0.0-1028
 - Reboot: no · downtime: none
 - Source: https://ubuntu.com/security/CVE-2026-99284
@@ -593,7 +593,7 @@ Skip if: You use the desktop's browser, Flatpak or snap apps, or rootless contai
 ## Open issues
 
 - OPEN-2 Waiting for GPU driver 595.112.13 (CVE-2026-65152): NVIDIA fixed a serious local bug (CVSS 8.8, needs access to the GPU, which every GPU container has) in 595.112.13. On December 28 it was in Ubuntu's test channel only; the driver we run, 595.112.07, is affected. Watch: `https://nvidia.custhelp.com/app/answers/detail/a_id/5950`. Next: Install it when it reaches the normal Ubuntu updates. Needs one more reboot.
-- OPEN-3 Who controls the 1,600 W split? NVIDIA's two guides disagree: The Linux development guide says a program on the host (vsloshd) moves power between the GB300 and the card. The Windows Station guide says the management chip's firmware does it, the host takes no part, and nvidia-smi limits are undone within about half a second on Linux too. Our box matches neither: on November 4 the module stayed at 1,250 W however much we asked for, and lower limits we set held for whole test runs. We don't know why. Measured on driver 595.99.02. Watch: `https://docs.nvidia.com/dgx/dgx-station-development-guide/latest/dynamic-power-sloshing.html and the Windows guide's page of the same name`. Next: Repeat the power-limit test on the current driver.
+- OPEN-3 Who controls the 1,600 W split? NVIDIA's two guides disagree: NVIDIA's Linux guide says a host program (vsloshd) moves power between GB300 and card. Its Windows guide says firmware does, and undoes nvidia-smi limits within about half a second on Linux too. On November 4 ours did neither: it stayed at 1,250 W and lower limits held. We don't know why. Measured on driver 595.99.02. Watch: `https://docs.nvidia.com/dgx/dgx-station-development-guide/latest/dynamic-power-sloshing.html and the Windows guide's page of the same name`. Next: Repeat the power-limit test on the current driver.
 - OPEN-5 Second OS drive not yet test-booted on its own: Since December 5 both drives carry identical, Ubuntu-maintained boot partitions and firmware entries (STO-3), but the box has not been started from the second drive alone. Watch: `sudo efibootmgr (BootCurrent)`. Next: At the next planned restart: sudo efibootmgr -n <second drive's entry> for a one-time boot from it, then confirm BootCurrent shows that entry.
 
 ## Contribute, or get in touch
@@ -605,6 +605,7 @@ Contact James on X: https://x.com/JamesMeadlock or by email: james.meadlock@me.c
 
 ## Changelog
 
+- 2026-12-28: This page is shorter. The older tests, charts and tables moved to a notes page, word for word. No setting, command or recommendation changed.
 - 2026-12-28: Kernel 7.0.0-1027 to 7.0.0-1028 (driver 595.112.07 since December 9). User namespaces off (new SEC-4) against CVE-2026-99284. CVE-2026-98432 firewall workaround removed; the kernel has the fix. Corrected: the box is our test lab and has not served a model since December 9, so the autostart card (SRV-1) is gone; kernel and driver versions; 7.0.0-1019 and 7.0.0-1024 were listed as fallbacks but had lost their GPU modules; BOOT-2 no longer gives a GRUB edit with a placeholder in it; the power-split note (OPEN-3).
 - 2026-12-22: Added BOOT-1 (GRUB recordfail timeout from 30 s to 3 s) and BOOT-2 (console on the NVIDIA framebuffer for IP-KVM access when the desktop is off). Both were needed after enabling MEM-3: the GRUB menu appeared for 30 seconds on every boot because the NVMe RAID prevents GRUB from clearing its recordfail flag, and the IP-KVM showed a black screen because the console rendered on the ASPEED BMC framebuffer instead of the NVIDIA output.
 - 2026-11-04: Kernel 7.0.0-1019 to 7.0.0-1024 (driver unchanged); lane autostart fixed after its first real reboot. Earlier the same day: first version. Measured the GB300 power cap and the RTX 300 vs 325 W choice; applied CVE-2026-98432 mitigations, key-only ssh and a lane autostart; documented the degraded OS mirror.

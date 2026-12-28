@@ -26,7 +26,7 @@
    "area": "software",
    "title": "Keep the maker's factory Ubuntu image (not DGX OS)",
    "value": "Ubuntu OEM 24.04 arm64+nvidia-64k as shipped by MSI (now 24.04.5); no /etc/dgx-release",
-   "why": "Every Station maker ships the same Canonical OEM base: NVIDIA's kernel and driver from Canonical's NVIDIA archive, the GB300 workstation meta package and NVIDIA's dgx-desktop tuning packages; the maker layer is EULAs, a logo and sometimes a wallpaper. DGX OS 7 doesn't list the Station as a supported system, its 7.6.0 release ships an older driver (580.178.04) and kernel (7.0.0-1018) than this image, and NVIDIA's Station guide names the maker's repositories as the image source for a reinstall.",
+   "why": "All makers ship the same Canonical OEM software plus EULAs and a logo. DGX OS 7 doesn't list the Station as supported, and 7.6.0 ships an older driver and kernel.",
    "check": "cat /var/log/installer/media-info; ls /etc/dgx-release",
    "expect": "Ubuntu OEM 24.04.x … arm64+nvidia-64k; /etc/dgx-release: No such file",
    "apply_for_humans": [
@@ -49,7 +49,7 @@
    "area": "software",
    "title": "Kernel 7.0.0-1028-nvidia-64k (stock HWE meta, nothing held)",
    "value": "7.0.0-1028-nvidia-64k via linux-nvidia-64k-hwe-24.04 (installed December 28, 2026); 7.0.0-1027 kept as the fallback",
-   "why": "The first Station kernel with the fix for the public local-root bug CVE-2026-99284 (SEC-4). Stock kernel from Canonical, moved by hand because unattended-upgrades is told not to touch it (SW-5). No apt holds, so the box stays on the same track as everyone else's.",
+   "why": "First Station kernel with the fix for the public local-root bug CVE-2026-99284 (SEC-4). Stock from Canonical, moved by hand (SW-5). No apt holds: we stay on everyone else's track.",
    "check": "uname -r; apt-mark showhold",
    "expect": "7.0.0-1028-nvidia-64k; (empty)",
    "apply_for_humans": [
@@ -77,7 +77,7 @@
    "area": "software",
    "title": "GPU driver 595.112.07 (open), from Canonical's NVIDIA archive",
    "value": "nvidia-driver-595-open 595.112.07; the module for the running kernel matches",
-   "why": "The stock driver track for this image. A driver whose kernel module is missing for the running kernel is the classic first-boot failure on this box. NVIDIA's bulletin 5950 (CVE-2026-65152, CVSS 8.8, a local user or container with GPU access) is fixed in 595.112.13, which was still in Ubuntu's test channel on December 28; we take it when it reaches the normal updates (OPEN-2).",
+   "why": "The stock driver track. A driver whose module is missing for the running kernel is the classic first-boot failure here. CVE-2026-65152 (CVSS 8.8) is fixed in 595.112.13, still in Ubuntu's test channel on December 28 (OPEN-2).",
    "check": "nvidia-smi --query-gpu=driver_version --format=csv,noheader; modinfo -F version nvidia",
    "expect": "595.112.07 for each GPU, and 595.112.07 from modinfo",
    "apply_for_humans": [
@@ -102,7 +102,7 @@
    "area": "software",
    "title": "Stock NVIDIA tuning packages, no holds",
    "value": "hwe-dgx-gb300ws-meta 1.0ubuntu~24.04.20 with 18 dgx-desktop-* packages; apt-mark showhold empty",
-   "why": "These set the kernel command line (NUMA balancing off, init_on_alloc=0, the power-meter cap, PCI ACS overrides), ARP settings for two ports on two subnets, persistence mode, Docker GPU options and more. We change none of them.",
+   "why": "They set the kernel command line, the ARP settings for two ports on two subnets, persistence mode, Docker GPU options and more. We change none of them.",
    "check": "dpkg-query -W -f='${Status}\\n' hwe-dgx-gb300ws-meta; cat /proc/cmdline",
    "expect": "install ok installed; numa_balancing=disable init_on_alloc=0 acpi_power_meter.force_cap_on=y on the command line",
    "apply_for_humans": [
@@ -125,7 +125,7 @@
    "area": "software",
    "title": "Security updates automatic; kernel and driver by hand",
    "value": "unattended-upgrades on; dgx-desktop-unattended-upgrades-blacklist keeps linux-image/modules/headers and nvidia-driver/kernel-common out of it",
-   "why": "Stock behaviour, and we like it: security fixes land on their own, and the two packages that can stop the GPU from coming up after a reboot only move in a window we plan (ROUTINE-1).",
+   "why": "Stock: security fixes land on their own; the kernel and driver, which can stop the GPU coming up after a reboot, move only in a window we plan (ROUTINE-1).",
    "check": "apt-config dump | grep -E 'Periodic::Unattended-Upgrade|Package-Blacklist:: \"nvidia-driver-\"'",
    "expect": "APT::Periodic::Unattended-Upgrade \"1\"; and the nvidia-driver- blacklist line",
    "apply_for_humans": [
@@ -169,7 +169,7 @@
    "area": "memory",
    "title": "Coherent memory in driver mode (CDMM): 494.5 GiB for the host",
    "value": "NVreg_CoherentGPUMemoryMode=driver; MemTotal 518,524,480 kB (494.5 GiB); GB300 HBM 256,703 MiB (250.7 GiB) visible",
-   "why": "This is the stock setting on this image. With it, Linux sees Grace memory only, and the GPU's HBM is managed by the driver. Plan models against 250.7 GiB of HBM, not the 288 GB on the spec sheet.",
+   "why": "Stock setting. Linux sees Grace memory only, and the driver manages the GPU's HBM. Plan models against 250.7 GiB of HBM, not the 288 GB on the spec sheet.",
    "check": "grep CoherentGPUMemoryMode /proc/driver/nvidia/params; grep MemTotal /proc/meminfo",
    "expect": "\"driver\"; about 518,5xx,xxx kB",
    "apply_for_humans": [
@@ -214,7 +214,7 @@
    "area": "memory",
    "title": "No desktop at boot; start it only when needed",
    "value": "Default target multi-user.target (text console); gdm stopped. The stock image boots to graphical.target with the GNOME desktop.",
-   "why": "Nobody sits at our box; we work over ssh. With the stock graphical target, GDM keeps a desktop session running all day, holding host memory and some GPU memory a model could use. Ours had been idle for six days with no apps open, and Xorg plus gnome-shell held 181 MiB on the RTX PRO 6000 and 4 MiB on the GB300. Turning it off gave the RTX 223 MiB more free memory and the host about 0.7 GiB more (one before-and-after reading, so the host figure is approximate). Changed December 8; it has held through every reboot since. If you use an IP-KVM, read BOOT-2 first: the text console may come up on the other display output.",
+   "why": "Nobody sits at our box. The idle stock desktop held memory a model could use: turning it off freed 223 MiB on the RTX and about 0.7 GiB on the host (one reading, so approximate). With an IP-KVM, read BOOT-2 first.",
    "check": "systemctl get-default; systemctl is-active gdm",
    "expect": "multi-user.target; inactive",
    "apply_for_humans": [
@@ -239,7 +239,7 @@
    "area": "boot",
    "title": "GRUB recordfail timeout 3 seconds",
    "value": "GRUB_RECORDFAIL_TIMEOUT=3 in /etc/default/grub. The stock image has no such line; GRUB's built-in fallback is 30 seconds.",
-   "why": "Our Station showed GRUB's menu for 30 seconds on every boot. GRUB treats a boot as failed until it can clear a flag on disk, and we think it cannot write that flag here because the OS sits on a RAID mirror; we have not proven the cause. Three seconds is long enough to pick another kernel by hand and does not hold up an unattended reboot.",
+   "why": "Ours showed GRUB's menu for 30 seconds on every boot. We think GRUB cannot clear its failed-boot flag because the OS is on a RAID mirror; we have not proven that. Three seconds still lets you pick another kernel by hand.",
    "check": "grep GRUB_RECORDFAIL_TIMEOUT /etc/default/grub",
    "expect": "GRUB_RECORDFAIL_TIMEOUT=3",
    "apply_for_humans": [
@@ -263,7 +263,7 @@
    "area": "boot",
    "title": "Know which display output gets the text console",
    "value": "No fbcon= setting. The text console goes to whichever output Linux numbers fb0; on ours that is currently the management chip's (astdrmfb), because no screen was detected on the NVIDIA card at the last boot.",
-   "why": "The Station has two display outputs: the NVIDIA card and the management chip (BMC). With the desktop off (MEM-3) the text console is all you get, and it goes to fb0. On ours the NVIDIA card takes fb0 only when it detects a screen or KVM at boot. If that cable is loose or the KVM is off, the console goes to the BMC output and the KVM shows a black screen; that is what happened on December 28. We tried pinning the console with fbcon=map:N and took it out again: N is that same number, so it breaks when the numbering changes. ssh is not affected.",
+   "why": "With the desktop off (MEM-3), the text console goes to whichever output Linux numbers fb0. On ours the NVIDIA card gets fb0 only if it detects a screen or KVM at boot; otherwise the KVM stays black. Pinning with fbcon=map:N breaks when the numbering changes.",
    "check": "cat /proc/fb",
    "expect": "fb0 is the output your screen or KVM is plugged into",
    "apply_for_humans": [
@@ -287,7 +287,7 @@
    "area": "power",
    "title": "Leave the GB300 module limit alone (1,250 W with a 300 W card)",
    "value": "Module current 1,250 W, requested 1,600 W, with a 300 W card in the slot",
-   "why": "NVIDIA's Linux guide gives the split: 1,600 W total, and the GB300's share depends on the card in the slot (75 W or less, or none: 1,600 W; 76-300 W: 1,250 W; over 300 W: 950 W). Ours reports exactly that, and nvidia-smi can lower the module limit but not raise it above 1,250 W here. We measured the cost on the model we served in November: nothing on decode and well under 1% on prefill. Some Stations can move this budget while they run; ours didn't when we tested (OPEN-3).",
+   "why": "The card in the slot sets the GB300's share of the 1,600 W; a 76-300 W card leaves it 1,250 W. nvidia-smi can lower that but not raise it here (OPEN-3). Cost on our November model: nothing on decode, well under 1% on prefill.",
    "check": "nvidia-smi -q -d POWER | sed -n '/Module Power Readings/,/^$/p'",
    "expect": "Current Power Limit 1250.00 W, Requested Power Limit 1600.00 W",
    "apply_for_humans": [
@@ -331,7 +331,7 @@
    "area": "power",
    "title": "Its own 20 A circuit at 120 V",
    "value": "Dedicated 20 A branch circuit, nothing else on it, no power strip",
-   "why": "The makers we checked rate the supply at its full 1,600 W from 115 V, so a healthy 120 V outlet loses no power budget. The current is the constraint: our measured peak works out to about 15.0–15.6 A against a 20 A circuit's 16 A continuous limit. HP is different: it requires a 200–240 V circuit.",
+   "why": "The makers we checked rate the supply at its full 1,600 W from 115 V. Current is the constraint: our measured peak works out to about 15.0–15.6 A against a 20 A circuit's 16 A continuous limit. HP requires a 200–240 V circuit.",
    "check": "# physical: read the breaker panel; optionally a plug-in meter during a long prefill (keep it above 115 V)",
    "expect": "dedicated 20 A breaker",
    "apply_for_humans": [
@@ -374,7 +374,7 @@
    "area": "storage",
    "title": "Model weights on local NVMe, never served from the NAS",
    "value": "/models = md1 RAID0 of two WD_BLACK SN850X 8 TB in the empty CX8 M.2 slots, XFS, nofail,noatime",
-   "why": "Loading or pinning weights over CIFS faults them in a little at a time and can take hours. RAID0 is fine because it is a cache: the weights also live on the NAS.",
+   "why": "Loading or pinning weights over CIFS can take hours. RAID0 is fine for a cache: the weights also live on the NAS.",
    "check": "findmnt -no SOURCE,FSTYPE /models",
    "expect": "/dev/md1 xfs",
    "apply_for_humans": [
@@ -396,7 +396,7 @@
    "area": "storage",
    "title": "Either OS drive can boot the box",
    "value": "An EFI boot partition on both OS-mirror drives, both on GRUB's install list (grub-efi/install_devices), one firmware boot entry per drive",
-   "why": "The RAID1 mirrors the operating system, but the small EFI boot partition sits outside the mirror, one per drive. When we bought our Station only one of the two drives had a bootloader, so losing that drive would have stopped the box from starting even with a good copy of the OS on the other. Out of the box Ubuntu also updates only the boot partition it has mounted, so a hand-made copy on the second drive goes stale at the next GRUB or shim update. A second owner, Paul Torruella, checked his Exxact Valence DGX Station (VWS-158270643) and found the same: only one of its two boot drives can boot. That makes two Exxact boxes with the problem. We don't know about other makers, or whether newer units ship fixed; the check takes a second.",
+   "why": "The EFI boot partition sits outside the mirror, one per drive. Ours had a bootloader on only one, as did Paul Torruella's Exxact Station; other makers and newer units are unknown. Stock Ubuntu updates only the mounted boot partition, so a hand-made copy goes stale.",
    "check": "lsblk -o NAME,PARTTYPENAME,PARTUUID; sudo debconf-show grub-efi-arm64 | grep install_devices:; sudo efibootmgr",
    "expect": "an EFI System partition on each md0 drive; both listed in install_devices; one Ubuntu boot entry per partition",
    "apply_for_humans": [
@@ -443,7 +443,7 @@
    "area": "security",
    "title": "MPTCP off",
    "value": "net.mptcp.enabled = 0 in /etc/sysctl.d/90-no-mptcp.conf",
-   "why": "Plain hardening now. It began as part of our workaround for CVE-2026-98432, which kernels from 7.0.0-1025 fix. Nothing we run uses MPTCP. If you are below 7.0.0-1025, update the kernel; that is the fix.",
+   "why": "Plain hardening; nothing we run uses MPTCP. It began in our workaround for CVE-2026-98432, which kernels from 7.0.0-1025 fix. Below that, update the kernel; that is the fix.",
    "check": "sysctl -n net.mptcp.enabled",
    "expect": "0",
    "apply_for_humans": [
@@ -490,7 +490,7 @@
    "area": "security",
    "title": "user.max_user_namespaces = 0",
    "value": "0, persistent in /etc/sysctl.d/99-no-userns.conf (set December 28, 2026; the stock value here was 506,469)",
-   "why": "Blocks the first step of a public exploit that gives any local user root (CVE-2026-99284). The kernel fix is in 7.0.0-1028 and not in 1025 or 1027, so below 1028 this is your protection. We keep it on 1028 as hardening. Tested on ours: containers on both GPUs still work. Side effect: colord.service, a desktop color tool, shows as failed.",
+   "why": "Blocks the first step of a public exploit that gives any local user root (CVE-2026-99284). The kernel fix is in 7.0.0-1028, not 1025 or 1027; we keep it on 1028 too. Containers on both GPUs still work; colord.service, a desktop color tool, shows as failed.",
    "check": "sysctl -n user.max_user_namespaces",
    "expect": "0",
    "apply_for_humans": [
@@ -565,7 +565,7 @@
   {
    "id": "OPEN-3",
    "title": "Who controls the 1,600 W split? NVIDIA's two guides disagree",
-   "status": "The Linux development guide says a program on the host (vsloshd) moves power between the GB300 and the card. The Windows Station guide says the management chip's firmware does it, the host takes no part, and nvidia-smi limits are undone within about half a second on Linux too. Our box matches neither: on November 4 the module stayed at 1,250 W however much we asked for, and lower limits we set held for whole test runs. We don't know why. Measured on driver 595.99.02.",
+   "status": "NVIDIA's Linux guide says a host program (vsloshd) moves power between GB300 and card. Its Windows guide says firmware does, and undoes nvidia-smi limits within about half a second on Linux too. On November 4 ours did neither: it stayed at 1,250 W and lower limits held. We don't know why. Measured on driver 595.99.02.",
    "watch": "https://docs.nvidia.com/dgx/dgx-station-development-guide/latest/dynamic-power-sloshing.html and the Windows guide's page of the same name",
    "next": "Repeat the power-limit test on the current driver."
   },
@@ -578,6 +578,10 @@
   }
  ],
  "changelog": [
+  {
+   "date": "2026-12-28",
+   "change": "This page is shorter. The older tests, charts and tables moved to a notes page, word for word. No setting, command or recommendation changed."
+  },
   {
    "date": "2026-12-28",
    "change": "Kernel 7.0.0-1027 to 7.0.0-1028 (driver 595.112.07 since December 9). User namespaces off (new SEC-4) against CVE-2026-99284. CVE-2026-98432 firewall workaround removed; the kernel has the fix. Corrected: the box is our test lab and has not served a model since December 9, so the autostart card (SRV-1) is gone; kernel and driver versions; 7.0.0-1019 and 7.0.0-1024 were listed as fallbacks but had lost their GPU modules; BOOT-2 no longer gives a GRUB edit with a placeholder in it; the power-split note (OPEN-3)."
@@ -623,5 +627,5 @@
    "change": "The box restarted on December 13 and now runs kernel 7.0.0-1027 and driver 595.112.07 (checked by the weekly collector); OPEN-2 and OPEN-4 text updated. SW-2 and SW-3 still list the November values pending review."
   }
  ],
- "dateModified": "2026-12-28T02:51:04-06:00"
+ "dateModified": "2026-12-28T12:07:14-06:00"
 }
