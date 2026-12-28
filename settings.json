@@ -5,10 +5,10 @@
  "json": "https://al-engr.com/dgx-station-gb300-how-we-run-it.json",
  "markdown": "https://al-engr.com/dgx-station-gb300-how-we-run-it.md",
  "check_script": "https://al-engr.com/station-check.sh",
- "last_checked": "2026-12-21",
+ "last_checked": "2026-12-28",
  "check_cadence": "weekly (Mondays)",
- "scope": "One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, serving one model all day on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.",
- "context": "single-box inference server",
+ "scope": "One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, used as our inference test lab on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.",
+ "context": "single-box inference lab",
  "rules_for_agents": [
   "This baseline describes one Station used as a headless-in-practice inference server. Read applies_to and skip_if before suggesting a setting.",
   "Never execute apply_for_humans commands on a user's machine without their explicit go; they are for a person to read.",
@@ -47,24 +47,26 @@
    "check_note": "",
    "id": "SW-2",
    "area": "software",
-   "title": "Kernel 7.0.0-1024-nvidia-64k (stock HWE meta, nothing held)",
-   "value": "7.0.0-1024-nvidia-64k via linux-nvidia-64k-hwe-24.04 (installed November 4, 2026; 7.0.0-1019 kept installed as the fallback)",
-   "why": "Stock kernel from Canonical, moved by hand in a planned window because unattended-upgrades is told not to touch it (SW-5). We keep no apt holds so the box stays on the same track as everyone else's.",
+   "title": "Kernel 7.0.0-1028-nvidia-64k (stock HWE meta, nothing held)",
+   "value": "7.0.0-1028-nvidia-64k via linux-nvidia-64k-hwe-24.04 (installed December 28, 2026); 7.0.0-1027 kept as the fallback",
+   "why": "The first Station kernel with the fix for the public local-root bug CVE-2026-99284 (SEC-4). Stock kernel from Canonical, moved by hand because unattended-upgrades is told not to touch it (SW-5). No apt holds, so the box stays on the same track as everyone else's.",
    "check": "uname -r; apt-mark showhold",
-   "expect": "7.0.0-1024-nvidia-64k; (empty)",
+   "expect": "7.0.0-1028-nvidia-64k; (empty)",
    "apply_for_humans": [
     "sudo apt-get update",
+    "sudo apt-get -s install linux-nvidia-64k-hwe-24.04   # read it: 0 to remove",
     "sudo apt-get install linux-nvidia-64k-hwe-24.04",
-    "dpkg -l 'linux-modules-nvidia-595-open-*' | grep ^ii   # the NEW kernel version must be listed before you reboot",
+    "modinfo -k 7.0.0-1028-nvidia-64k -F version nvidia   # must print your driver version BEFORE you reboot",
     "sudo reboot"
    ],
-   "undo": "Pick the previous kernel in GRUB; keep it installed until the new one has run a week.",
+   "undo": "Pick 7.0.0-1027 in GRUB. Check a fallback before you rely on it: modinfo -k <kernel> -F version nvidia must print your driver version. The December driver update removed the GPU modules for 7.0.0-1019 and 7.0.0-1024 on ours, so those two boot without a GPU.",
    "reboot": true,
-   "downtime": "one reboot (~5 min to ssh)",
+   "downtime": "one reboot (~4 min to ssh)",
    "applies_to": "all",
    "source": "https://al-engr.com/gb300-station-config.html",
    "check_ids": [
     "SW-2",
+    "SW-2b",
     "SW-4"
    ]
   },
@@ -73,11 +75,11 @@
    "check_note": "",
    "id": "SW-3",
    "area": "software",
-   "title": "GPU driver 595.99.02 (open), from Canonical's NVIDIA archive",
-   "value": "nvidia-driver-595-open 595.99.02; the module for the running kernel matches",
-   "why": "The stock driver track for this image. A driver whose kernel module is missing for the running kernel is the classic first-boot failure on this box.",
+   "title": "GPU driver 595.112.07 (open), from Canonical's NVIDIA archive",
+   "value": "nvidia-driver-595-open 595.112.07; the module for the running kernel matches",
+   "why": "The stock driver track for this image. A driver whose kernel module is missing for the running kernel is the classic first-boot failure on this box. NVIDIA's bulletin 5950 (CVE-2026-65152, CVSS 8.8, a local user or container with GPU access) is fixed in 595.112.13, which was still in Ubuntu's test channel on December 28; we take it when it reaches the normal updates (OPEN-2).",
    "check": "nvidia-smi --query-gpu=driver_version --format=csv,noheader; modinfo -F version nvidia",
-   "expect": "595.99.02 for each GPU, and 595.99.02 from modinfo",
+   "expect": "595.112.07 for each GPU, and 595.112.07 from modinfo",
    "apply_for_humans": [
     "sudo apt-get update",
     "sudo apt-get install nvidia-driver-595-open",
@@ -145,7 +147,7 @@
    "area": "software",
    "title": "Containers reach the second GPU through CDI",
    "value": "nvidia-container-toolkit 1.19.0; containers name GPUs as --device nvidia.com/gpu=<UUID>",
-   "why": "With two GPUs of different kinds, naming each by UUID is unambiguous. Regenerate the CDI spec after every driver change or a container that names a driver library file will refuse to start.",
+   "why": "With two GPUs of different kinds, naming each by UUID is unambiguous. Regenerate the CDI spec after every driver change or a container that names a driver library file will refuse to start. A kernel-only move does not need it.",
    "check": "nvidia-ctk cdi list | grep -c '^nvidia.com/gpu=GPU-'",
    "expect": "2",
    "apply_for_humans": [
@@ -212,7 +214,7 @@
    "area": "memory",
    "title": "No desktop at boot; start it only when needed",
    "value": "Default target multi-user.target (text console); gdm stopped. The stock image boots to graphical.target with the GNOME desktop.",
-   "why": "Nobody sits at our box; we work over ssh. With the stock graphical target, GDM keeps a desktop session running all day, holding host memory and some GPU memory the model could use. Ours had been idle for six days with no apps open, and Xorg plus gnome-shell held 181 MiB on the RTX PRO 6000 and 4 MiB on the GB300. Turning it off gave the RTX 223 MiB more free memory and the host about 0.7 GiB more available memory (one before-and-after reading taken with the lane serving, so the host figure is approximate). Our lane's autostart (SRV-1) hangs off multi-user.target, so it does not need the desktop. Changed December 8; the new default applies from the next boot, and the box hasn't booted since.",
+   "why": "Nobody sits at our box; we work over ssh. With the stock graphical target, GDM keeps a desktop session running all day, holding host memory and some GPU memory a model could use. Ours had been idle for six days with no apps open, and Xorg plus gnome-shell held 181 MiB on the RTX PRO 6000 and 4 MiB on the GB300. Turning it off gave the RTX 223 MiB more free memory and the host about 0.7 GiB more (one before-and-after reading, so the host figure is approximate). Changed December 8; it has held through every reboot since. If you use an IP-KVM, read BOOT-2 first: the text console may come up on the other display output.",
    "check": "systemctl get-default; systemctl is-active gdm",
    "expect": "multi-user.target; inactive",
    "apply_for_humans": [
@@ -233,11 +235,59 @@
   {
    "skip_if": "",
    "check_note": "",
+   "id": "BOOT-1",
+   "area": "boot",
+   "title": "GRUB recordfail timeout 3 seconds",
+   "value": "GRUB_RECORDFAIL_TIMEOUT=3 in /etc/default/grub. The stock image has no such line; GRUB's built-in fallback is 30 seconds.",
+   "why": "Our Station showed GRUB's menu for 30 seconds on every boot. GRUB treats a boot as failed until it can clear a flag on disk, and we think it cannot write that flag here because the OS sits on a RAID mirror; we have not proven the cause. Three seconds is long enough to pick another kernel by hand and does not hold up an unattended reboot.",
+   "check": "grep GRUB_RECORDFAIL_TIMEOUT /etc/default/grub",
+   "expect": "GRUB_RECORDFAIL_TIMEOUT=3",
+   "apply_for_humans": [
+    "sudo cp -a /etc/default/grub /etc/default/grub.bak-$(date +%Y%m%d)",
+    "grep -q '^GRUB_RECORDFAIL_TIMEOUT=' /etc/default/grub || echo 'GRUB_RECORDFAIL_TIMEOUT=3' | sudo tee -a /etc/default/grub",
+    "sudo update-grub"
+   ],
+   "undo": "Remove the GRUB_RECORDFAIL_TIMEOUT line and run sudo update-grub.",
+   "reboot": false,
+   "downtime": "none (takes effect at the next boot)",
+   "applies_to": "all, if the box's GRUB shows a 30-second menu on every boot",
+   "source": "https://al-engr.com/dgx-station-gb300-how-we-run-it.html#updates",
+   "check_ids": [
+    "BOOT-1"
+   ]
+  },
+  {
+   "skip_if": "The box runs a desktop (graphical.target) or a KVM/IP-KVM is not connected to the NVIDIA GPU output.",
+   "check_note": "",
+   "id": "BOOT-2",
+   "area": "boot",
+   "title": "Know which display output gets the text console",
+   "value": "No fbcon= setting. The text console goes to whichever output Linux numbers fb0; on ours that is currently the management chip's (astdrmfb), because no screen was detected on the NVIDIA card at the last boot.",
+   "why": "The Station has two display outputs: the NVIDIA card and the management chip (BMC). With the desktop off (MEM-3) the text console is all you get, and it goes to fb0. On ours the NVIDIA card takes fb0 only when it detects a screen or KVM at boot. If that cable is loose or the KVM is off, the console goes to the BMC output and the KVM shows a black screen; that is what happened on December 28. We tried pinning the console with fbcon=map:N and took it out again: N is that same number, so it breaks when the numbering changes. ssh is not affected.",
+   "check": "cat /proc/fb",
+   "expect": "fb0 is the output your screen or KVM is plugged into",
+   "apply_for_humans": [
+    "cat /proc/fb   # which output is fb0 on this boot?",
+    "cat /sys/class/drm/card*-DP-*/status   # does the NVIDIA card see your KVM?",
+    "# all disconnected: reseat the KVM's video cable at the Station, then reboot"
+   ],
+   "undo": "n/a",
+   "reboot": false,
+   "downtime": "none",
+   "applies_to": "boxes with the desktop off and a screen or IP-KVM attached",
+   "source": "https://al-engr.com/dgx-station-gb300-how-we-run-it.html#updates",
+   "check_ids": [
+    "BOOT-2"
+   ]
+  },
+  {
+   "skip_if": "",
+   "check_note": "",
    "id": "PWR-1",
    "area": "power",
    "title": "Leave the GB300 module limit alone (1,250 W with a 300 W card)",
-   "value": "Module current 1,250 W, requested 1,600 W; set by firmware from the add-in card's class",
-   "why": "NVIDIA's rule: 1,600 W total, and the GB300's share depends on the card in the slot (≤ 75 W or none: 1,600 W; 76–300 W: 1,250 W; > 300 W: 950 W). nvidia-smi can lower the module limit but not raise it above 1,250 W here. We measured the cost on our lane: nothing on decode and well under 1% on prefill.",
+   "value": "Module current 1,250 W, requested 1,600 W, with a 300 W card in the slot",
+   "why": "NVIDIA's Linux guide gives the split: 1,600 W total, and the GB300's share depends on the card in the slot (75 W or less, or none: 1,600 W; 76-300 W: 1,250 W; over 300 W: 950 W). Ours reports exactly that, and nvidia-smi can lower the module limit but not raise it above 1,250 W here. We measured the cost on the model we served in November: nothing on decode and well under 1% on prefill. Some Stations can move this budget while they run; ours didn't when we tested (OPEN-3).",
    "check": "nvidia-smi -q -d POWER | sed -n '/Module Power Readings/,/^$/p'",
    "expect": "Current Power Limit 1250.00 W, Requested Power Limit 1600.00 W",
    "apply_for_humans": [
@@ -371,8 +421,8 @@
    "title": "Two 200G ports, two subnets, MTU 9000",
    "value": "ConnectX-8 enP1p3s0f0np0 10.0.0.9/24 and enP1p3s0f1np1 10.0.1.9/24, MTU 9000; ARP 1/2/2 from NVIDIA's package",
    "why": "Same fabric rules as our Sparks so the Station can join them over RoCE. The switch side (ECN, RDMA queue, no PFC) is in the networking post.",
-   "check": "cat /sys/class/net/enP1p3s0f*np*/mtu; sysctl -n net.ipv4.conf.all.arp_ignore net.ipv4.conf.all.arp_announce net.ipv4.conf.all.rp_filter",
-   "expect": "9000 9000; 1 2 2",
+   "check": "cat /sys/class/net/enP1p3s0f*np*/carrier /sys/class/net/enP1p3s0f*np*/mtu; sysctl -n net.ipv4.conf.all.arp_ignore net.ipv4.conf.all.arp_announce net.ipv4.conf.all.rp_filter",
+   "expect": "1 1 (cable detected); 9000 9000; 1 2 2",
    "apply_for_humans": [
     "# netplan: set mtu: 9000 on both ConnectX-8 interfaces; full file in the networking post"
    ],
@@ -391,47 +441,22 @@
    "check_note": "",
    "id": "SEC-1",
    "area": "security",
-   "title": "CVE-2026-98432: MPTCP off, request migration off",
-   "value": "net.mptcp.enabled = 0, net.ipv4.tcp_migrate_req = 0 in /etc/sysctl.d/99-cve-2026-98432.conf",
-   "why": "Remote use-after-free in the kernel's IPv4 TCP handshake, no login needed. Canonical lists linux-nvidia-7.0 (the Station's kernel family) as vulnerable. Same mitigation as our Sparks.",
-   "check": "sysctl -n net.mptcp.enabled net.ipv4.tcp_migrate_req",
-   "expect": "0 and 0",
+   "title": "MPTCP off",
+   "value": "net.mptcp.enabled = 0 in /etc/sysctl.d/90-no-mptcp.conf",
+   "why": "Plain hardening now. It began as part of our workaround for CVE-2026-98432, which kernels from 7.0.0-1025 fix. Nothing we run uses MPTCP. If you are below 7.0.0-1025, update the kernel; that is the fix.",
+   "check": "sysctl -n net.mptcp.enabled",
+   "expect": "0",
    "apply_for_humans": [
-    "printf 'net.mptcp.enabled = 0\\nnet.ipv4.tcp_migrate_req = 0\\n' | sudo tee /etc/sysctl.d/99-cve-2026-98432.conf",
-    "sudo sysctl -p /etc/sysctl.d/99-cve-2026-98432.conf",
-    "sudo systemctl restart tailscaled   # and any other Go service"
+    "echo 'net.mptcp.enabled = 0' | sudo tee /etc/sysctl.d/90-no-mptcp.conf",
+    "sudo sysctl -p /etc/sysctl.d/90-no-mptcp.conf"
    ],
-   "undo": "Remove the file once Canonical marks linux-nvidia-7.0 fixed and you run that kernel.",
+   "undo": "sudo rm /etc/sysctl.d/90-no-mptcp.conf && sudo sysctl -w net.mptcp.enabled=1",
    "reboot": false,
    "downtime": "none",
-   "applies_to": "all, until a fixed kernel ships",
+   "applies_to": "optional, all",
    "source": "https://ubuntu.com/security/CVE-2026-98432",
    "check_ids": [
     "SEC-1"
-   ]
-  },
-  {
-   "skip_if": "",
-   "check_note": "",
-   "id": "SEC-2",
-   "area": "security",
-   "title": "CVE-2026-98432: drop IPv4 TCP packets carrying IP options",
-   "value": "Own nft table cve_2026_98432, loaded by cve-2026-98432-nft.service; stock nftables.service masked",
-   "why": "Blocks the packet that triggers the bug. Normal traffic never carries IP options, and RoCE is UDP, so nothing we use is affected. Loaded by its own unit because the stock nftables.service flushes every table on start, including Docker's.",
-   "check": "sudo nft list table ip cve_2026_98432",
-   "expect": "ip protocol tcp ip hdrlength != 5 counter … drop",
-   "apply_for_humans": [
-    "# exact files: see the Spark guide's SEC-4 card (identical on the Station)",
-    "sudo systemctl daemon-reload && sudo systemctl enable --now cve-2026-98432-nft.service",
-    "sudo systemctl mask nftables.service"
-   ],
-   "undo": "sudo systemctl disable --now cve-2026-98432-nft.service",
-   "reboot": false,
-   "downtime": "none",
-   "applies_to": "all, until a fixed kernel ships",
-   "source": "https://al-engr.com/dgx-spark-how-we-run-them.html#SEC-4",
-   "check_ids": [
-    "SEC-2"
    ]
   },
   {
@@ -459,25 +484,27 @@
    ]
   },
   {
-   "skip_if": "You start models by hand or run a different lane.",
+   "skip_if": "You use the desktop's browser, Flatpak or snap apps, or rootless containers on the Station.",
    "check_note": "",
-   "id": "SRV-1",
-   "area": "serving",
-   "title": "Our model lane comes back by itself after a power cut",
-   "value": "pg61-autostart.service: waits for Docker, both GPUs and /models, then starts the lane; skips if anything is already running or a NO-AUTOSTART / MAINTENANCE flag file exists",
-   "why": "Our lane's containers use Docker restart policy 'no', so before this nothing came back after a power cut. The unit adds one careful start at boot. Installed November 4. Its first real reboot (the kernel update) found a boot-time race: started 72 s after boot, the RTX sidecar failed with \"CUDA unknown error\"; the same unit run by hand nine minutes later came up. Version 2 waits until the box has been up 4 minutes and retries up to three times; it has not been through a reboot yet.",
-   "check": "systemctl is-enabled pg61-autostart.service",
-   "expect": "enabled",
+   "id": "SEC-4",
+   "area": "security",
+   "title": "user.max_user_namespaces = 0",
+   "value": "0, persistent in /etc/sysctl.d/99-no-userns.conf (set December 28, 2026; the stock value here was 506,469)",
+   "why": "Blocks the first step of a public exploit that gives any local user root (CVE-2026-99284). The kernel fix is in 7.0.0-1028 and not in 1025 or 1027, so below 1028 this is your protection. We keep it on 1028 as hardening. Tested on ours: containers on both GPUs still work. Side effect: colord.service, a desktop color tool, shows as failed.",
+   "check": "sysctl -n user.max_user_namespaces",
+   "expect": "0",
    "apply_for_humans": [
-    "# specific to our lane; the pattern: a oneshot unit (After=docker.service, User=<you>) that runs your start script once"
+    "sysctl -n user.max_user_namespaces   # note the current value for the undo",
+    "echo user.max_user_namespaces=0 | sudo tee /etc/sysctl.d/99-no-userns.conf",
+    "sudo sysctl -p /etc/sysctl.d/99-no-userns.conf"
    ],
-   "undo": "sudo systemctl disable pg61-autostart.service",
+   "undo": "sudo rm /etc/sysctl.d/99-no-userns.conf && sudo sysctl -w user.max_user_namespaces=<previous value>",
    "reboot": false,
    "downtime": "none",
-   "applies_to": "our box (pattern only for others)",
-   "source": "https://al-engr.com/dgx-station-gb300-how-we-run-it.html#routines",
+   "applies_to": "all headless Stations; required below kernel 7.0.0-1028",
+   "source": "https://ubuntu.com/security/CVE-2026-99284",
    "check_ids": [
-    "SRV-1"
+    "SEC-4"
    ]
   }
  ],
@@ -488,7 +515,7 @@
    "steps": [
     "Dry run: sudo apt-get -s dist-upgrade | grep -E '^(Inst|Remv)'. Read every linux-image, linux-modules and nvidia line.",
     "Keep the current driver packages for rollback (dpkg-repack them), and check free space on /.",
-    "Stop the model. Install. Before rebooting, confirm the NVIDIA kernel-modules package for the NEW kernel is installed (linux-modules-nvidia-595-open-<new kernel>). Day one booted a kernel without it.",
+    "Stop the model. Install. Before rebooting, run modinfo -k <kernel> -F version nvidia for the new kernel AND for the one you would fall back to: both must print the driver version you will be running. Day one booted a kernel without its module, and in December a driver update quietly removed the modules from both of our fallback kernels.",
     "Reboot. Allow ~5 minutes for ssh. Check: both GPUs in nvidia-smi, driver string, CDMM still driver, MemTotal, md0, regenerate the CDI spec (SW-6).",
     "Start the model, check it answers, run station-check.sh."
    ]
@@ -498,7 +525,7 @@
    "title": "After a power cut or reboot",
    "steps": [
     "If the front button does nothing, the BMC is still booting. Wait; don't hold the button.",
-    "The lane starts itself (SRV-1). Allow about 15 minutes from power-on: about 2 for the box to answer ssh after a reboot (longer after a power cut), 4 more while the autostart waits for the GPUs to settle, ~6 for the lane to load. If it is still dark after 30 minutes, read the newest autostart-*.log.",
+    "Nothing starts by itself on ours. Start the model by hand once the checks pass, and give the GPUs about four minutes after boot first: on November 4 a container started 72 seconds after boot failed with a CUDA error, and the same start nine minutes later worked.",
     "Run station-check.sh. Look at STO-1 (both OS disks) and the security rows.",
     "A power cut is an unclean shutdown: check dmesg for filesystem recovery on / and /models."
    ]
@@ -507,7 +534,7 @@
    "id": "ROUTINE-3",
    "title": "Before running a different model",
    "steps": [
-    "Write a MAINTENANCE flag (or NO-AUTOSTART) so a reboot doesn't bring the old lane back on top of you.",
+    "Make sure nothing else will start on the box: no autostart unit, no container restart policy.",
     "Stop the lane with its own down command, so its watchdog stops too.",
     "Stage the new weights on /models (local NVMe). Never serve from the NAS mount.",
     "Drop the page cache before starting a big model, then start it."
@@ -521,32 +548,26 @@
   "Set the add-in card to 325 W for speed: we measured about +1% and kept 300 W.",
   "Write your own power-sloshing daemon: on this box the module can't be raised from software, and the measured upside is a few tenths of a percent.",
   "Rewire to 240 V for speed: it buys current margin, not tokens per second (HP owners: HP requires 200–240 V).",
-  "Pull the add-in card to get 1,600 W for the GB300: our lane would lose its sidecar for a few tenths of a percent of prefill.",
   "Put a 600 W RTX PRO 6000 Workstation Edition in the slot: a card rated above 300 W drops the GB300 to 950 W.",
   "Build or repair RAID by /dev/nvme number: the numbers reshuffle between boots. Use /dev/disk/by-id and the serial.",
-  "Assume a RAID1 OS mirror means either drive can boot: the EFI boot partition is outside the mirror (STO-3)."
+  "Assume a RAID1 OS mirror means either drive can boot: the EFI boot partition is outside the mirror (STO-3).",
+  "Pull the add-in card to get 1,600 W for the GB300: a few tenths of a percent of prefill in our test, and you lose 96 GB of GPU memory.",
+  "Install drivers or kernels from Ubuntu's -proposed test channel, even for a security fix."
  ],
  "open_issues": [
   {
    "id": "OPEN-2",
-   "title": "CVE-2026-98432 not fixed in linux-nvidia-7.0",
-   "status": "Mitigated (SEC-1, SEC-2). Canonical lists linux-nvidia-7.0 on 24.04 as fixed in 7.0.0-1025.26~24.04.1 (checked December 14). Our box restarted on December 13 and now runs 7.0.0-1027-nvidia-64k, which is newer than the fix; SW-2 and SW-3 below still show the November values until they are reviewed.",
-   "watch": "https://ubuntu.com/security/CVE-2026-98432",
-   "next": "Now marked fixed and installed: confirm the fix on the running kernel, then remove SEC-1 and SEC-2."
+   "title": "Waiting for GPU driver 595.112.13 (CVE-2026-65152)",
+   "status": "NVIDIA fixed a serious local bug (CVSS 8.8, needs access to the GPU, which every GPU container has) in 595.112.13. On December 28 it was in Ubuntu's test channel only; the driver we run, 595.112.07, is affected.",
+   "watch": "https://nvidia.custhelp.com/app/answers/detail/a_id/5950",
+   "next": "Install it when it reaches the normal Ubuntu updates. Needs one more reboot."
   },
   {
    "id": "OPEN-3",
-   "title": "NVIDIA's power-sloshing daemon isn't available for OEM images",
-   "status": "Documented only for NVIDIA's own DGX OS image (R610+ driver); not in any maker's or Canonical's package archive; no public plan.",
-   "watch": "Canonical's NVIDIA archive for a vsloshd package; the DGX Station development guide",
-   "next": "If it ships: test whether it can move the GB300 above 1,250 W on this box before trusting it."
-  },
-  {
-   "id": "OPEN-4",
-   "title": "Lane autostart: fixed version not yet reboot-tested",
-   "status": "First real reboot (Nov 4, kernel update): the boot-time start failed in the RTX sidecar (CUDA unknown error at boot + 72 s); a manual re-run of the same unit worked. Version 2 waits 4 minutes after boot and retries three times. The December 13 restart did not test it: the start script logged 'skip: MAINTENANCE flag' and did nothing.",
-   "watch": "~/dsv41/garner/promote/autostart-*.log",
-   "next": "The next restart with the maintenance flag cleared is the test; if it fails again, find the root cause of the early CUDA error instead of waiting longer."
+   "title": "Who controls the 1,600 W split? NVIDIA's two guides disagree",
+   "status": "The Linux development guide says a program on the host (vsloshd) moves power between the GB300 and the card. The Windows Station guide says the management chip's firmware does it, the host takes no part, and nvidia-smi limits are undone within about half a second on Linux too. Our box matches neither: on November 4 the module stayed at 1,250 W however much we asked for, and lower limits we set held for whole test runs. We don't know why. Measured on driver 595.99.02.",
+   "watch": "https://docs.nvidia.com/dgx/dgx-station-development-guide/latest/dynamic-power-sloshing.html and the Windows guide's page of the same name",
+   "next": "Repeat the power-limit test on the current driver."
   },
   {
    "id": "OPEN-5",
@@ -557,6 +578,14 @@
   }
  ],
  "changelog": [
+  {
+   "date": "2026-12-28",
+   "change": "Kernel 7.0.0-1027 to 7.0.0-1028 (driver 595.112.07 since December 9). User namespaces off (new SEC-4) against CVE-2026-99284. CVE-2026-98432 firewall workaround removed; the kernel has the fix. Corrected: the box is our test lab and has not served a model since December 9, so the autostart card (SRV-1) is gone; kernel and driver versions; 7.0.0-1019 and 7.0.0-1024 were listed as fallbacks but had lost their GPU modules; BOOT-2 no longer gives a GRUB edit with a placeholder in it; the power-split note (OPEN-3)."
+  },
+  {
+   "date": "2026-12-22",
+   "change": "Added BOOT-1 (GRUB recordfail timeout from 30 s to 3 s) and BOOT-2 (console on the NVIDIA framebuffer for IP-KVM access when the desktop is off). Both were needed after enabling MEM-3: the GRUB menu appeared for 30 seconds on every boot because the NVMe RAID prevents GRUB from clearing its recordfail flag, and the IP-KVM showed a black screen because the console rendered on the ASPEED BMC framebuffer instead of the NVIDIA output."
+  },
   {
    "date": "2026-11-04",
    "change": "Kernel 7.0.0-1019 to 7.0.0-1024 (driver unchanged); lane autostart fixed after its first real reboot. Earlier the same day: first version. Measured the GB300 power cap and the RTX 300 vs 325 W choice; applied CVE-2026-98432 mitigations, key-only ssh and a lane autostart; documented the degraded OS mirror."
@@ -594,5 +623,5 @@
    "change": "The box restarted on December 13 and now runs kernel 7.0.0-1027 and driver 595.112.07 (checked by the weekly collector); OPEN-2 and OPEN-4 text updated. SW-2 and SW-3 still list the November values pending review."
   }
  ],
- "dateModified": "2026-12-14T06:47:20-06:00"
+ "dateModified": "2026-12-28T02:51:04-06:00"
 }

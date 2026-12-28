@@ -5,7 +5,7 @@
 
 The settings, routines and check script behind **[DGX Station GB300: How We Run It](https://al-engr.com/dgx-station-gb300-how-we-run-it.html)** on al-engr.com, in a repo so people who run Stations can tell us what we got wrong and what works on theirs.
 
-One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, serving one model all day on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.
+One DGX Station GB300 (MSI XpertStation WS300, bought through Exxact) with an RTX PRO 6000 Blackwell Max-Q in the add-in slot, used as our inference test lab on a 120 V / 20 A circuit. Six makers build the Station on the same Canonical OEM software, so most settings apply to every maker's box; card IDs say when they don't.
 
 The page on al-engr.com is the readable version. This repo is where you can push back on it.
 
@@ -61,7 +61,7 @@ Sister guide: [DGX Spark: How We Run Them](https://al-engr.com/dgx-spark-how-we-
 
 ## Staying in sync
 
-The live page is the source of truth. These files are copies of the live [Markdown](https://al-engr.com/dgx-station-gb300-how-we-run-it.md), [JSON](https://al-engr.com/dgx-station-gb300-how-we-run-it.json) and [check script](https://al-engr.com/station-check.sh). This copy says `last_checked: 2026-12-21`; if the live JSON says something newer, the live one wins.
+The live page is the source of truth. These files are copies of the live [Markdown](https://al-engr.com/dgx-station-gb300-how-we-run-it.md), [JSON](https://al-engr.com/dgx-station-gb300-how-we-run-it.json) and [check script](https://al-engr.com/station-check.sh). This copy says `last_checked: 2026-12-28`; if the live JSON says something newer, the live one wins.
 
 ## License
 
